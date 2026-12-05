@@ -338,7 +338,7 @@ Project/
 
 - `LandingPage.jsx` - public project landing page.
 - `LoginPage.jsx` - user login.
-- `RegisterPage.jsx` - patient, doctor, and admin registration.
+- `RegisterPage.jsx` - patient and doctor registration (admin creation is restricted).
 - `PatientDashboard.jsx` - patient workspace.
 - `DoctorDashboard.jsx` - doctor workspace, availability, and visit completion.
 - `AdminDashboard.jsx` - admin monitoring dashboard.
@@ -576,7 +576,7 @@ Spring Boot workflow.
 
 ## Creating Users
 
-Use the registration page or `POST /api/auth/register` to create patient, doctor, and admin accounts. Doctors,
+Use the registration page or `POST /api/auth/register` to create patient and doctor accounts. Admin accounts use the controlled bootstrap profile below. Doctors,
 patients, slots, appointments, records, and prescriptions are stored in MySQL through the Spring Boot API.
 
 ## Testing
@@ -926,3 +926,119 @@ Capture these screens:
 - Patient privacy is enforced through backend query scoping.
 - The architecture is layered and maintainable.
 - The project includes SRS, syllabus alignment, API documentation, and automated tests.
+
+
+## Administration Portal
+
+The React portal at `/admin` uses the existing Spring Boot/JPA backend. It provides database counts,
+manual doctor verification, doctor/patient account management, appointment and village-schedule monitoring,
+consultation receipts, reports, CSV exports, and append-only admin audit logs. The portal displays operational
+metadata and record counts; it does not load clinical diagnoses or prescriptions into administrative pages.
+
+### Migration command
+
+For the existing **MySQL 8** database, stop the backend, take your normal database backup, and run from
+`backend-springboot` (enter the database password at the prompt):
+
+```sh
+mysql -u root -p arogya_rural --execute="source migrations/001_admin_portal.sql"
+```
+
+Use your configured database/user names. The additive script checks columns/indexes before adding them,
+creates missing tables, preserves records, and can be rerun. It prints completed actions. MySQL DDL commits
+individually; if an existing conflicting registration prevents a unique index, correct that conflict and rerun.
+The client closes its connection when finished. No force sync, database recreation, or automatic approval of
+existing doctors occurs. Older doctors become pending and missing registration fields display as Not provided.
+Existing appointment locations are backfilled only when a matching published slot still exists; unknown
+historical creation dates stay null. New appointments snapshot the consultation location.
+
+This checkout has no Express backend or `migrate:rural` npm script. Consequently the migration is SQL,
+not an npm command. The application's existing Hibernate `ddl-auto=update` also supports additive development
+schema updates. The explicit SQL migration is MySQL-specific; PostgreSQL deployments must use their existing
+Hibernate schema-update configuration or a separately reviewed PostgreSQL migration.
+
+### Controlled administrator creation
+
+Existing admin accounts continue to work. Public registration rejects `role=admin` with 403.
+There is no public admin-creation API. For a local bootstrap, set environment variables securely:
+
+- `BOOTSTRAP_ADMIN_EMAIL`
+- `BOOTSTRAP_ADMIN_PASSWORD` (at least 12 characters)
+
+Then run once from `backend-springboot`:
+
+```sh
+mvn spring-boot:run -Dspring-boot.run.profiles=bootstrap-admin
+```
+
+Stop after the bootstrap completion message and restart normally without this profile. Existing credentials
+are never overwritten; an existing non-admin account is never elevated. No credentials are hard-coded.
+For a fictional demonstration doctor only, also set `BOOTSTRAP_DEMO_DOCTOR=true` and
+`BOOTSTRAP_DEMO_PASSWORD` (at least 12 characters). This creates `demo-doctor@example.invalid`, a verified
+fictional profile whose council/registration values explicitly say DEMO. No existing seeded credentials change.
+Remove the bootstrap environment variables after use.
+
+### Doctor verification workflow
+
+1. Register as Doctor with specialization, qualification, experience, fee, council, claimed registration number,
+   and registration state. Registration year is optional. Council + number must be unique.
+2. Log in while pending. On the dashboard/profile, save corrected professional details and upload a medical
+   registration certificate. Qualification/other professional certificates are optional.
+3. Submit for review. An admin reviews the detail page and securely views/downloads documents, records an
+   optional note/reference URL, and approves or rejects with a required reason.
+4. A rejected doctor can correct details, replace documents, and resubmit. Approved details/documents are locked.
+5. Approval creates a notification, audit entry, verification timestamp, reviewer ID, and permanent Provider ID.
+   Verified active doctors may publish schedules and receive bookings. Backend guards enforce these rules.
+
+**Arogya Rural Provider ID is an internal platform identifier and is not a government medical registration number.**
+It is generated once as `AR-DR-YYYY-XXXXXX`, using the approval year and zero-padded database Doctor ID.
+It appears separately from the claimed council registration on doctor cards/profiles, appointments,
+prescription print views, admin lists, and consultation receipts.
+
+**Doctor authenticity is manually reviewed by an administrator based on submitted professional information and
+documents. The application does not claim automatic government-registry verification unless such an integration
+is explicitly implemented.** No such integration is implemented here.
+
+Verification uploads are private files in `backend-springboot/uploads/doctor-verification/` when running from
+that directory. Configure `VERIFICATION_UPLOAD_DIRECTORY` to an absolute persistent directory in deployment.
+Back up this directory with the database. PDF/JPG/JPEG/PNG files are limited to 5 MB, checked by MIME type,
+extension and signature, and stored under random filenames. Owner/admin authenticated endpoints deliver them;
+no static directory is exposed. No Aadhaar/PAN documents are requested. No npm/Maven dependencies were added.
+
+### Account suspension
+
+Admins may suspend/reactivate doctors or patients with an optional reason. Suspension blocks existing JWTs
+on subsequent requests, hides doctor discovery/schedules, and prevents new bookings. The admin sees the count
+of future booked appointments and a link to review them. Suspension does not cancel them or delete history.
+The legacy appointment DELETE endpoint now cancels and retains a booked appointment; completed visits cannot
+be deleted or reopened.
+
+### Billing / receipt tracking
+
+Completing an appointment creates one invoice in the same transaction, with a write lock and unique
+appointment constraint. Repeating completion does not duplicate the invoice. Invoice numbers are
+`AR-BILL-YYYY-XXXXXXXX` using appointment ID; consultation fee and Provider ID are snapshots.
+Admin Billing tracks unpaid/paid/waived states and supports Browser Print / Save as PDF.
+This is payment status tracking, not a payment gateway. No taxes, insurance, or online collection are added.
+
+### Reports and audit logs
+
+Admin reports aggregate accounts, verification states, appointment statuses, schedules, village counts,
+specializations, and billing amounts in the database. Filters accept from/to dates. Account totals use account
+creation dates, appointments/invoices use consultation dates, schedules use visit dates, and the total medical
+record count remains all-time. CSV exports apply current filters and neutralize spreadsheet formulas.
+Audit logs capture verification decisions, account status changes, and payment changes with actor, target,
+timestamp, previous/new status and reason. Normal APIs cannot update/delete audit rows. No passwords, tokens,
+clinical records or document contents are placed in audit metadata.
+
+See [Admin Portal delivery and manual checks](docs/admin-portal.md) and [API reference](docs/api.md).
+
+## Workflow enhancements
+
+See [implementation, migration, verification and backup guide](docs/workflow-enhancements.md) and [exact file manifest](docs/workflow-enhancement-files.md). Apply the new workflow migration before restarting an existing database. The guide records tested behavior and outstanding browser/production checks.
+
+## Calling and follow-up system
+
+See the [voice-agent implementation and setup guide](docs/voice-agent/README.md), [continuation checkpoint](docs/voice-agent/IMPLEMENTATION_STATUS.md), and [verification report](docs/voice-agent/TEST_REPORT.md). Calls default to disabled. Structured mock workflows, restricted conversational tools, authenticated rescheduling proposals and synthetic demos are included; live provider/language validation remains separate. Apply manual migrations 003 and 004 only after backup and review. Frontend tooling requires Node 22.12+.
+#   A r o g y a _ s e t u  
+ 
