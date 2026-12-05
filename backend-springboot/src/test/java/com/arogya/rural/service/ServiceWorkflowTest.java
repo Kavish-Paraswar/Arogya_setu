@@ -89,6 +89,10 @@ class ServiceWorkflowTest {
         Specialization cardiology = specializationRepository.save(new Specialization("Cardiology"));
         patientAuth = authService.register(patientRequest());
         doctorAuth = authService.register(doctorRequest(cardiology.getId()));
+        var verifiedDoctor = doctorRepository.findById(doctorAuth.getUser().getDoctorId()).orElseThrow();
+        verifiedDoctor.setVerificationStatus("verified");
+        verifiedDoctor.setInternalRegistrationId("AR-DR-2026-000001");
+        doctorRepository.save(verifiedDoctor);
     }
 
     @Test
@@ -189,6 +193,9 @@ class ServiceWorkflowTest {
         request.setEmail("asha.iyer@example.com");
         request.setPassword("password");
         request.setRole("doctor");
+        request.setMedicalCouncilName("DEMO Council");
+        request.setMedicalCouncilRegistrationNumber("DEMO-001");
+        request.setRegistrationState("Maharashtra");
         request.setSpecializationId(specializationId);
         request.setQualification("MD, DM (Cardiology)");
         request.setExperienceYears(14);

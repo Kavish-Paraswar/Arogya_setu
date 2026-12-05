@@ -83,6 +83,7 @@ public class MedicalRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
         Doctor doctor = doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
+        ProviderGuard.requireActive(doctor);
 
         MedicalRecord record = new MedicalRecord();
         record.setPatient(patient);
@@ -114,6 +115,7 @@ public class MedicalRecordService {
             }
         }
 
+        ProviderGuard.requireActive(record.getDoctor());
         if (request.getDiagnosis() != null) {
             record.setDiagnosis(request.getDiagnosis());
         }

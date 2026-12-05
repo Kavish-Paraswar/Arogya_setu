@@ -1,3 +1,9 @@
+import ConfirmActionModal from '../components/ConfirmActionModal';
+import LocalizedText from '../components/LocalizedText';
+import DoctorLeavePanel from '../components/DoctorLeavePanel';
+import DoctorVerificationPanel from '../components/DoctorVerificationPanel';
+import api from '../api/client';
+import { apiError } from '../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, MapPinned, Plus, Trash2 } from 'lucide-react';
@@ -30,7 +36,11 @@ export default function VillageVisitsPage({ mode }) {
   const isDoctor = mode === 'doctor' || role === 'doctor';
   const patientLocation = locationParams(user?.patientProfile || {});
   const [slots, setSlots] = useState([]);
-  const [filters, setFilters] = useState({ date: '' });
+  const [filters, setFilters] = useState(() => { try { return JSON.parse(sessionStorage.getItem('arogya-visit-filters') || '{}'); } catch { return {}; } });
+  const [providerStatus,setProviderStatus] = useState(null);
+  const [specializations,setSpecializations] = useState([]);
+  useEffect(()=>{ if(isDoctor) api.get('/doctors/verification/me').then(r=>setProviderStatus(r.data.verificationStatus)).catch(e=>setError(apiError(e))); else api.get('/doctors').then(r=>setSpecializations([...new Map(r.data.map(d=>[d.Specialization.id,d.Specialization])).values()])).catch(()=>{}); },[isDoctor]);
+  useEffect(()=>sessionStorage.setItem('arogya-visit-filters',JSON.stringify(filters)),[filters]);
   const [form, setForm] = useState({
     state: '',
     district: '',
@@ -42,6 +52,7 @@ export default function VillageVisitsPage({ mode }) {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [cancelTarget,setCancelTarget]=useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState('');
 
@@ -51,13 +62,14 @@ export default function VillageVisitsPage({ mode }) {
     try {
       const params = {
         date: filters.date || undefined,
+        from: filters.from || undefined, to: filters.to || undefined, specialization: filters.specialization || undefined,
         doctorId: isDoctor ? user?.doctorId : undefined,
-        ...(!isDoctor && hasCompleteLocation(patientLocation) ? patientLocation : {})
+        ...(!isDoctor && hasCompleteLocation(filters.location || patientLocation) ? (filters.location || patientLocation) : {})
       };
       const data = await fetchAvailability(params);
       setSlots(sortSlots(data || []));
     } catch (err) {
-      setError(err.response?.data?.message || 'We could not load village visits.');
+      setError(apiError(err, 'We could not load village visits.'));
       setSlots([]);
     } finally {
       setLoading(false);
@@ -67,7 +79,7 @@ export default function VillageVisitsPage({ mode }) {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.date, isDoctor, user?.doctorId]);
+  }, [filters, isDoctor, user?.doctorId]);
 
   const grouped = useMemo(() => {
     const upcoming = slots.filter((slot) => slot.availableDate >= today);
@@ -88,21 +100,21 @@ export default function VillageVisitsPage({ mode }) {
       setSlots((current) => sortSlots([created, ...current]));
       setForm((current) => ({ ...current, state: '', district: '', taluka: '', village: '', startTime: '', endTime: '' }));
     } catch (err) {
-      setError(err.response?.data?.message || 'We could not publish this village visit.');
+      setError(apiError(err, 'We could not publish this village visit.'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (slot) => {
-    if (!window.confirm('Delete this village visit?')) return;
     setDeletingId(slot.id);
     setError('');
     try {
       await deleteAvailability(slot.id);
-      setSlots((current) => current.filter((item) => item.id !== slot.id));
+      await load();
     } catch (err) {
-      setError(err.response?.data?.message || 'We could not delete this village visit.');
+      setError(apiError(err, 'We could not cancel this village visit.'));
+      throw err;
     } finally {
       setDeletingId(null);
     }
@@ -110,19 +122,19 @@ export default function VillageVisitsPage({ mode }) {
 
   const scheduleList = (items, emptyTitle, emptyText) =>
     loading ? (
-      <p className="text-sm text-slate-600">Loading village visits...</p>
+      <p className="text-sm text-slate-600"><LocalizedText text="Loading village visits..." /></p>
     ) : items.length > 0 ? (
       <div className="grid gap-3">
-        {items.map((slot) => (
+        {Object.entries(items.reduce((days,slot)=>{(days[slot.availableDate]??=[]).push(slot);return days;},{})).map(([date,visits])=><section key={date} className="space-y-3"><h3 className="font-semibold">{formatDate(date)}</h3>{visits.map((slot) => (
           <VillageScheduleCard
             key={slot.id}
             slot={slot}
             showDoctor={!isDoctor}
-            onBook={!isDoctor ? () => navigate('/appointments') : undefined}
-            onDelete={isDoctor ? handleDelete : undefined}
+            onBook={!isDoctor ? () => navigate(`/appointments?doctorId=${slot.doctorId}&date=${slot.availableDate}&time=${slot.startTime}`) : undefined}
+            onDelete={isDoctor && slot.status !== 'cancelled' ? setCancelTarget : undefined}
             deleting={deletingId === slot.id}
           />
-        ))}
+        ))}</section>)}
       </div>
     ) : (
       <EmptyState icon={MapPinned} title={emptyTitle} text={emptyText} />
@@ -154,7 +166,10 @@ export default function VillageVisitsPage({ mode }) {
 
       {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p>}
 
-      {isDoctor && (
+      {isDoctor && providerStatus !== 'verified' && <DoctorVerificationPanel onStatus={setProviderStatus} />}
+      {isDoctor && providerStatus === 'verified' && <DoctorLeavePanel onChanged={load} />}
+      {!isDoctor && <section className="grid gap-3 rounded border bg-white p-4 sm:grid-cols-2"><LocationSelect value={filters.location || patientLocation} onChange={location=>setFilters({...filters,location})}/>{['from','to'].map(key=><label key={key}>{key==='from'?'From':'To'}<input className="block w-full rounded border p-2" type="date" value={filters[key]||''} onChange={e=>setFilters({...filters,date:'',[key]:e.target.value})}/></label>)}<label><LocalizedText text="Specialization" /><select className="block w-full rounded border p-2" value={filters.specialization||''} onChange={e=>setFilters({...filters,specialization:e.target.value})}><option value=""><LocalizedText text="All specializations" /></option>{specializations.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><Button variant="secondary" onClick={()=>setFilters({date:''})}><LocalizedText text="Reset to my village" /></Button></section>}
+      {isDoctor && providerStatus === 'verified' && (
         <section className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
           <SectionCard title="Publish Village Visit">
             <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
@@ -165,9 +180,7 @@ export default function VillageVisitsPage({ mode }) {
                 inputClassName="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                 labelClassName="text-sm font-medium text-slate-700"
               />
-              <label className="block text-sm font-medium text-slate-700">
-                Date
-                <input
+              <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Date" /> <input
                   type="date"
                   min={today}
                   value={form.availableDate}
@@ -176,9 +189,7 @@ export default function VillageVisitsPage({ mode }) {
                   required
                 />
               </label>
-              <label className="block text-sm font-medium text-slate-700">
-                Start Time
-                <input
+              <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Start Time" /> <input
                   type="time"
                   value={form.startTime}
                   onChange={(event) => setForm((current) => ({ ...current, startTime: event.target.value }))}
@@ -186,9 +197,7 @@ export default function VillageVisitsPage({ mode }) {
                   required
                 />
               </label>
-              <label className="block text-sm font-medium text-slate-700">
-                End Time
-                <input
+              <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="End Time" /> <input
                   type="time"
                   value={form.endTime}
                   onChange={(event) => setForm((current) => ({ ...current, endTime: event.target.value }))}
@@ -205,7 +214,7 @@ export default function VillageVisitsPage({ mode }) {
           </SectionCard>
 
           <Card className="p-5">
-            <p className="text-sm font-semibold text-brand-700">Preview</p>
+            <p className="text-sm font-semibold text-brand-700"><LocalizedText text="Preview" /></p>
             <h3 className="mt-2 font-display text-2xl font-semibold text-slate-950">You are planning to visit</h3>
             <div className="mt-5 rounded-lg border border-field-100 bg-field-50 p-4">
               <p className="flex items-center gap-2 font-semibold text-field-700">
@@ -228,11 +237,11 @@ export default function VillageVisitsPage({ mode }) {
         title={isDoctor ? 'Schedule List' : 'Upcoming Visits'}
         action={
           <label className="text-sm font-medium text-slate-700">
-            <span className="sr-only">Filter by date</span>
+            <span className="sr-only"><LocalizedText text="Filter by date" /></span>
             <input
               type="date"
-              value={filters.date}
-              onChange={(event) => setFilters({ date: event.target.value })}
+              value={filters.date || ''}
+              onChange={(event) => setFilters({...filters, date: event.target.value, from:'', to:'' })}
               className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
             />
           </label>
@@ -242,20 +251,16 @@ export default function VillageVisitsPage({ mode }) {
           <div className="space-y-5">
             <div>
               <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <CalendarDays size={16} aria-hidden="true" />
-                Today's Visit
-              </h3>
+                <CalendarDays size={16} aria-hidden="true" /> <LocalizedText text="Today's Visit" /> </h3>
               {scheduleList(grouped.today, 'No visit planned today', 'Today stays open until you publish a village visit.')}
             </div>
             <div>
-              <h3 className="mb-3 text-sm font-semibold text-slate-700">Upcoming Visits</h3>
+              <h3 className="mb-3 text-sm font-semibold text-slate-700"><LocalizedText text="Upcoming Visits" /></h3>
               {scheduleList(grouped.upcoming, 'No upcoming visits', 'Plan the next village visit when your schedule is ready.')}
             </div>
             <div>
               <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Trash2 size={16} aria-hidden="true" />
-                Past Visits
-              </h3>
+                <Trash2 size={16} aria-hidden="true" /> <LocalizedText text="Past Visits" /> </h3>
               {scheduleList(grouped.past, 'No past visits yet', 'Completed village visit history will appear here.')}
             </div>
           </div>
@@ -269,6 +274,7 @@ export default function VillageVisitsPage({ mode }) {
           scheduleList(slots, 'No doctor visit is scheduled for your village yet', 'You can explore doctors in nearby locations or check again later.')
         )}
       </SectionCard>
+      {cancelTarget&&<ConfirmActionModal title="Cancel village visit" message="Cancel this visit? History is retained. If it has bookings, use the leave preview to review and explicitly cancel affected appointments." onConfirm={()=>handleDelete(cancelTarget)} onClose={()=>setCancelTarget(null)}/>}
     </DashboardLayout>
   );
 }

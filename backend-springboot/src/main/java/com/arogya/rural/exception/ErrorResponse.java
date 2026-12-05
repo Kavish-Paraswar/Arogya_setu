@@ -16,6 +16,9 @@ public class ErrorResponse {
     private String error;
     private String message;
     private String path;
+    private String code;
+    private String requestId;
+    private java.util.Map<String,String> fieldErrors = java.util.Map.of();
 
     public ErrorResponse(int status, String error, String message, String path) {
         this.timestamp = Instant.now();

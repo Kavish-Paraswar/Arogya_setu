@@ -24,6 +24,7 @@ import java.time.LocalTime;
 @NoArgsConstructor
 @Table(
         name = "appointments",
+        uniqueConstraints=@jakarta.persistence.UniqueConstraint(name="uk_appointment_live_slot",columnNames={"doctor_id","appointment_date","appointment_time","active_slot_marker"}),
         indexes = {
                 @Index(name = "idx_appointments_doctor", columnList = "doctor_id"),
                 @Index(name = "idx_appointments_patient", columnList = "patient_id"),
@@ -31,7 +32,13 @@ import java.time.LocalTime;
                 @Index(name = "idx_appointments_status", columnList = "status")
         }
 )
+@org.hibernate.annotations.Check(constraints="(status <> 'cancelled' and active_slot_marker is not null and active_slot_marker = 1) or (status = 'cancelled' and active_slot_marker is null)")
 public class Appointment {
+    @Column(name="active_slot_marker")
+    private Integer activeSlotMarker = 1;
+    @jakarta.persistence.PreUpdate
+    public void maintainSlotInvariant() { activeSlotMarker = status == AppointmentStatus.CANCELLED ? null : 1; }
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,4 +62,12 @@ public class Appointment {
     private AppointmentStatus status = AppointmentStatus.BOOKED;
 
     private String reason;
+    private String state;
+    private String district;
+    private String taluka;
+    private String village;
+    private java.time.LocalDateTime createdAt;
+    @jakarta.persistence.PrePersist
+    public void onCreate() { createdAt = java.time.LocalDateTime.now(); maintainSlotInvariant(); }
+
 }

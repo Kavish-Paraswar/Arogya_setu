@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(AiServiceUnavailableException.class)
     public ResponseEntity<ErrorResponse> handleAiServiceUnavailable(
@@ -44,7 +45,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException exception, HttpServletRequest request) {
-        return build(HttpStatus.FORBIDDEN, "Forbidden", request);
+        return build(HttpStatus.FORBIDDEN, exception.getMessage(), request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -54,7 +55,12 @@ public class GlobalExceptionHandler {
                 .stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining(", "));
-        return build(HttpStatus.BAD_REQUEST, message, request);
+        var response = build(HttpStatus.BAD_REQUEST, "Please correct the highlighted fields.", request);
+        response.getBody().setCode("VALIDATION_ERROR");
+        java.util.Map<String,String> fields = new java.util.LinkedHashMap<>();
+        exception.getBindingResult().getFieldErrors().forEach(e -> fields.putIfAbsent(e.getField(), e.getDefaultMessage()));
+        response.getBody().setFieldErrors(fields);
+        return response;
     }
 
     @ExceptionHandler({IllegalArgumentException.class, MethodArgumentTypeMismatchException.class})
@@ -62,9 +68,24 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
     }
 
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicate(Exception e, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "This record conflicts with an existing entry. Refresh and check the selected slot or registration details.", request);
+    }
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleUpload(Exception e, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "File exceeds upload limit (5 MB per verification document)", request);
+    }
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> malformed(Exception e,HttpServletRequest request) { return build(HttpStatus.BAD_REQUEST,"Invalid request format",request); }
+    @ExceptionHandler(org.springframework.dao.PessimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> contention(Exception e,HttpServletRequest request) { return build(HttpStatus.CONFLICT,"This record is being updated. Refresh and try again.",request); }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error", request);
+        var response=build(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please retry or provide the reference ID to support.", request);
+        // Exception class only: SQL/validation exception messages can contain confidential values.
+        LOG.error("Unexpected request failure reference={} type={}", response.getBody().getRequestId(), exception.getClass().getName());
+        return response;
     }
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message, HttpServletRequest request) {
@@ -74,6 +95,8 @@ public class GlobalExceptionHandler {
                 message,
                 request.getRequestURI()
         );
+        response.setCode(switch(status.value()) {case 400 -> "INVALID_REQUEST"; case 401 -> "UNAUTHORIZED"; case 403 -> "FORBIDDEN"; case 404 -> "NOT_FOUND"; case 409 -> "CONFLICT"; case 503 -> "SERVICE_UNAVAILABLE"; default -> "SERVER_ERROR";});
+        response.setRequestId(java.util.UUID.randomUUID().toString());
         return ResponseEntity.status(status).body(response);
     }
 }

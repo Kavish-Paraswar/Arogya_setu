@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, Long> {
+public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<MedicalRecord> {
 
     @Query("""
             select distinct r from MedicalRecord r

@@ -1,3 +1,5 @@
+import LocalizedText from '../components/LocalizedText';
+import { apiError } from '../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText, Search } from 'lucide-react';
 import AiMedicalRecordAssistant from '../components/AiMedicalRecordAssistant';
@@ -30,7 +32,7 @@ export default function MedicalRecordsPage() {
         });
         setRecords(data || []);
       } catch (err) {
-        setError(err.response?.data?.message || 'We could not load medical records.');
+        setError(apiError(err, 'We could not load medical records.'));
         setRecords([]);
       } finally {
         setLoading(false);
@@ -55,9 +57,7 @@ export default function MedicalRecordsPage() {
 
       <SectionCard title="Search Records" action={<span className="text-sm text-slate-500">{filtered.length} records</span>}>
         <div className="grid gap-3 md:grid-cols-[1fr_220px]">
-          <label className="block text-sm font-medium text-slate-700">
-            Keyword
-            <div className="relative mt-1">
+          <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Keyword" /> <div className="relative mt-1">
               <Search className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" aria-hidden="true" />
               <input
                 value={query}
@@ -67,9 +67,7 @@ export default function MedicalRecordsPage() {
               />
             </div>
           </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Visit date
-            <input
+          <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Visit date" /> <input
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
@@ -84,7 +82,7 @@ export default function MedicalRecordsPage() {
       {user?.role === 'doctor' && <AiMedicalRecordAssistant records={records} loading={loading} />}
 
       {loading ? (
-        <p className="text-sm text-slate-600">Loading medical records...</p>
+        <p className="text-sm text-slate-600"><LocalizedText text="Loading medical records..." /></p>
       ) : filtered.length > 0 ? (
         <div className="space-y-3">
           {filtered.map((record) => (

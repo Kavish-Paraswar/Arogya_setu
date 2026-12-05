@@ -1,3 +1,4 @@
+import LocalizedText from './LocalizedText';
 import React from 'react';
 import { FileText, Pill, Printer, Sparkles } from 'lucide-react';
 import Badge from './Badge';
@@ -33,6 +34,9 @@ export const printPrescription = (prescription) => {
         <p class="muted">Digital prescription document</p>
         <div class="box">
           <p><span class="label">Doctor:</span> ${escapeHtml(getDoctorName(prescription.Doctor))}</p>
+          <p><span class="label">Specialization:</span> ${escapeHtml(prescription.Doctor?.Specialization?.name)}</p>
+          <p><span class="label">Arogya Rural Provider ID:</span> ${escapeHtml(prescription.Doctor?.internalRegistrationId || 'Not provided')}</p>
+          <p><span class="label">Medical Council Registration:</span> ${escapeHtml(prescription.Doctor?.medicalCouncilRegistrationNumber || 'Not provided')}</p>
           <p><span class="label">Patient:</span> ${escapeHtml(getPatientName(prescription.Patient))}</p>
           <p><span class="label">Visit:</span> ${escapeHtml(prescription.MedicalRecord?.visitDate || '')}</p>
         </div>
@@ -62,9 +66,9 @@ export default function PrescriptionCard({ prescription }) {
         <Badge label="Digital" variant="subtle" />
       </div>
       <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-3">
-        <p className="text-sm font-semibold text-slate-800">Medicines</p>
+        <p className="text-sm font-semibold text-slate-800"><LocalizedText text="Medicines" /></p>
         <p className="mt-1 text-sm leading-6 text-slate-700">{prescription.medicines}</p>
-        <p className="mt-3 text-sm font-semibold text-slate-800">Dosage instructions</p>
+        <p className="mt-3 text-sm font-semibold text-slate-800"><LocalizedText text="Dosage instructions" /></p>
         <p className="mt-1 text-sm leading-6 text-slate-700">{prescription.dosageInstructions}</p>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
@@ -73,12 +77,8 @@ export default function PrescriptionCard({ prescription }) {
           Visit {formatDate(prescription.MedicalRecord?.visitDate)}
         </span>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" icon={Printer} onClick={() => printPrescription(prescription)}>
-            Print
-          </Button>
-          <Button variant="secondary" size="sm" icon={Sparkles} disabled title="Future AI feature">
-            Explain simply
-          </Button>
+          <Button variant="secondary" size="sm" icon={Printer} onClick={() => printPrescription(prescription)}> <LocalizedText text="Print" /> </Button>
+          <Button variant="secondary" size="sm" icon={Sparkles} disabled title="Future AI feature"> <LocalizedText text="Explain simply" /> </Button>
         </div>
       </div>
     </Card>

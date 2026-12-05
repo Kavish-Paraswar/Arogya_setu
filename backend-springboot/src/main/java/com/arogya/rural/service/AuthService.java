@@ -42,12 +42,14 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         Role role = Role.fromValue(request.getRole());
+        if (role == Role.ADMIN) throw new org.springframework.security.access.AccessDeniedException("Public admin registration is disabled");
         String name = trimRequired(request.getName(), "Missing fields");
         String email = trimRequired(request.getEmail(), "Missing fields").toLowerCase();
 
         if (request.getPassword() == null || request.getPassword().isBlank()) {
             throw new BadRequestException("Missing fields");
         }
+        if (request.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) throw new BadRequestException("Password exceeds the 72-byte limit");
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ConflictException("Email already registered");
         }
@@ -81,6 +83,7 @@ public class AuthService {
             throw new UnauthorizedException("Invalid credentials");
         }
 
+        if (!"active".equals(user.getAccountStatus())) throw new org.springframework.security.access.AccessDeniedException("Account suspended");
         Patient patient = findPatientForUser(user);
         Doctor doctor = findDoctorForUser(user);
         String token = jwtService.generateToken(user);
@@ -91,6 +94,7 @@ public class AuthService {
     public UserResponse me(UserPrincipal currentUser) {
         User user = userRepository.findById(currentUser.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (!"active".equals(user.getAccountStatus())) throw new org.springframework.security.access.AccessDeniedException("Account suspended");
         Patient patient = findPatientForUser(user);
         Doctor doctor = findDoctorForUser(user);
         return responseMapper.toUserResponse(user, patient, doctor);
@@ -121,7 +125,12 @@ public class AuthService {
     private Doctor createDoctorProfile(User user, RegisterRequest request) {
         Specialization specialization = resolveSpecialization(request);
 
+        if (request.getSpecializationId() == null && trimNullable(request.getSpecializationName()) == null)
+            throw new BadRequestException("Specialization is required");
         Doctor doctor = new Doctor(user, specialization);
+        ProfessionalDetails.apply(doctor, request);
+        if (doctorRepository.existsByMedicalCouncilNameIgnoreCaseAndMedicalCouncilRegistrationNumberIgnoreCaseAndIdNot(doctor.getMedicalCouncilName(), doctor.getMedicalCouncilRegistrationNumber(), 0L))
+            throw new ConflictException("Medical council and registration number already registered");
         doctor.setQualification(trimNullable(request.getQualification()));
         doctor.setExperienceYears(request.getExperienceYears());
         doctor.setConsultationFee(request.getConsultationFee() == null ? BigDecimal.ZERO : request.getConsultationFee());

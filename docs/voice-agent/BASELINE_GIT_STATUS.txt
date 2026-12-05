@@ -1,0 +1,142 @@
+﻿ M .gitignore
+ M README.md
+ M backend-springboot/src/main/java/com/arogya/rural/controller/AvailabilityController.java
+ M backend-springboot/src/main/java/com/arogya/rural/controller/NotificationController.java
+ M backend-springboot/src/main/java/com/arogya/rural/dto/request/RegisterRequest.java
+ M backend-springboot/src/main/java/com/arogya/rural/dto/response/AppointmentResponse.java
+ M backend-springboot/src/main/java/com/arogya/rural/dto/response/AvailabilityResponse.java
+ M backend-springboot/src/main/java/com/arogya/rural/dto/response/DoctorResponse.java
+ M backend-springboot/src/main/java/com/arogya/rural/dto/response/NotificationResponse.java
+ M backend-springboot/src/main/java/com/arogya/rural/dto/response/UserResponse.java
+ M backend-springboot/src/main/java/com/arogya/rural/entity/Appointment.java
+ M backend-springboot/src/main/java/com/arogya/rural/entity/Doctor.java
+ M backend-springboot/src/main/java/com/arogya/rural/entity/DoctorAvailability.java
+ M backend-springboot/src/main/java/com/arogya/rural/entity/Notification.java
+ M backend-springboot/src/main/java/com/arogya/rural/entity/User.java
+ M backend-springboot/src/main/java/com/arogya/rural/exception/ErrorResponse.java
+ M backend-springboot/src/main/java/com/arogya/rural/exception/GlobalExceptionHandler.java
+ M backend-springboot/src/main/java/com/arogya/rural/repository/AppointmentRepository.java
+ M backend-springboot/src/main/java/com/arogya/rural/repository/DoctorAvailabilityRepository.java
+ M backend-springboot/src/main/java/com/arogya/rural/repository/DoctorRepository.java
+ M backend-springboot/src/main/java/com/arogya/rural/repository/MedicalRecordRepository.java
+ M backend-springboot/src/main/java/com/arogya/rural/repository/NotificationRepository.java
+ M backend-springboot/src/main/java/com/arogya/rural/repository/PatientRepository.java
+ M backend-springboot/src/main/java/com/arogya/rural/repository/UserRepository.java
+ M backend-springboot/src/main/java/com/arogya/rural/security/JwtAuthenticationFilter.java
+ M backend-springboot/src/main/java/com/arogya/rural/security/JwtService.java
+ M backend-springboot/src/main/java/com/arogya/rural/security/SecurityConfig.java
+ M backend-springboot/src/main/java/com/arogya/rural/security/UserPrincipal.java
+ M backend-springboot/src/main/java/com/arogya/rural/service/AppointmentService.java
+ M backend-springboot/src/main/java/com/arogya/rural/service/AuthService.java
+ M backend-springboot/src/main/java/com/arogya/rural/service/AvailabilityService.java
+ M backend-springboot/src/main/java/com/arogya/rural/service/FollowUpAiService.java
+ M backend-springboot/src/main/java/com/arogya/rural/service/MedicalRecordService.java
+ M backend-springboot/src/main/java/com/arogya/rural/service/NotificationService.java
+ M backend-springboot/src/main/java/com/arogya/rural/service/PrescriptionService.java
+ M backend-springboot/src/main/resources/application.properties
+ M backend-springboot/src/test/java/com/arogya/rural/service/FollowUpAiServiceTest.java
+ M backend-springboot/src/test/java/com/arogya/rural/service/ServiceWorkflowTest.java
+ M docs/api.md
+ M frontend/package.json
+ M frontend/src/App.jsx
+ M frontend/src/api/ai.js
+ M frontend/src/api/client.js
+ M frontend/src/components/AiClinicalNoteAssistant.jsx
+ M frontend/src/components/AiFollowUpAssistant.jsx
+ M frontend/src/components/AiMedicalRecordAssistant.jsx
+ M frontend/src/components/AiPrescriptionOcrAssistant.jsx
+ M frontend/src/components/AiSymptomAssistant.jsx
+ M frontend/src/components/AppointmentCard.jsx
+ M frontend/src/components/AppointmentForm.jsx
+ M frontend/src/components/Badge.jsx
+ M frontend/src/components/Brand.jsx
+ M frontend/src/components/DoctorCard.jsx
+ M frontend/src/components/EmptyState.jsx
+ M frontend/src/components/LanguageSelector.jsx
+ M frontend/src/components/LocationSelect.jsx
+ M frontend/src/components/PageHeader.jsx
+ M frontend/src/components/PrescriptionCard.jsx
+ M frontend/src/components/ProtectedRoute.jsx
+ M frontend/src/components/RecordCard.jsx
+ M frontend/src/components/SectionCard.jsx
+ M frontend/src/components/Sidebar.jsx
+ M frontend/src/components/TopBar.jsx
+ M frontend/src/components/VillageScheduleCard.jsx
+ M frontend/src/i18n/copy.js
+ M frontend/src/index.css
+ M frontend/src/pages/AIAssistantPage.jsx
+ M frontend/src/pages/AdminDashboard.jsx
+ M frontend/src/pages/AppointmentPage.jsx
+ M frontend/src/pages/DoctorDashboard.jsx
+ M frontend/src/pages/DoctorDetailsPage.jsx
+ M frontend/src/pages/DoctorsPage.jsx
+ M frontend/src/pages/LandingPage.jsx
+ M frontend/src/pages/LoginPage.jsx
+ M frontend/src/pages/MedicalRecordsPage.jsx
+ M frontend/src/pages/NotFound.jsx
+ M frontend/src/pages/NotificationsPage.jsx
+ M frontend/src/pages/PatientDashboard.jsx
+ M frontend/src/pages/PrescriptionsPage.jsx
+ M frontend/src/pages/ProfilePage.jsx
+ M frontend/src/pages/RegisterPage.jsx
+ M frontend/src/pages/VillageVisitsPage.jsx
+ M frontend/src/state/AuthContext.jsx
+ M frontend/src/state/LocaleContext.jsx
+ M frontend/src/utils/formatters.js
+?? backend-springboot/data-check.py
+?? backend-springboot/migrations/
+?? backend-springboot/src/main/java/com/arogya/rural/config/AdminBootstrap.java
+?? backend-springboot/src/main/java/com/arogya/rural/controller/AccountController.java
+?? backend-springboot/src/main/java/com/arogya/rural/controller/AdminController.java
+?? backend-springboot/src/main/java/com/arogya/rural/controller/DoctorLeaveController.java
+?? backend-springboot/src/main/java/com/arogya/rural/controller/PatientReceiptController.java
+?? backend-springboot/src/main/java/com/arogya/rural/controller/VerificationController.java
+?? backend-springboot/src/main/java/com/arogya/rural/dto/request/AdminPasswordResetRequest.java
+?? backend-springboot/src/main/java/com/arogya/rural/dto/request/LeaveRequest.java
+?? backend-springboot/src/main/java/com/arogya/rural/dto/request/PasswordChangeRequest.java
+?? backend-springboot/src/main/java/com/arogya/rural/dto/request/ProfileUpdateRequest.java
+?? backend-springboot/src/main/java/com/arogya/rural/entity/AdminAuditLog.java
+?? backend-springboot/src/main/java/com/arogya/rural/entity/ConsultationInvoice.java
+?? backend-springboot/src/main/java/com/arogya/rural/entity/DoctorLeave.java
+?? backend-springboot/src/main/java/com/arogya/rural/entity/DoctorVerificationDocument.java
+?? backend-springboot/src/main/java/com/arogya/rural/repository/AdminAuditLogRepository.java
+?? backend-springboot/src/main/java/com/arogya/rural/repository/ConsultationInvoiceRepository.java
+?? backend-springboot/src/main/java/com/arogya/rural/repository/DoctorLeaveRepository.java
+?? backend-springboot/src/main/java/com/arogya/rural/repository/DoctorVerificationDocumentRepository.java
+?? backend-springboot/src/main/java/com/arogya/rural/security/AuthRateLimitFilter.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/AccountRecoveryService.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/AccountService.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/AdminActionService.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/AdminQueryService.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/DoctorLeaveService.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/InvoiceService.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/PatientReceiptService.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/ProfessionalDetails.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/ProviderGuard.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/VerificationDocumentService.java
+?? backend-springboot/src/main/java/com/arogya/rural/service/VerificationService.java
+?? backend-springboot/src/test/java/com/arogya/rural/service/AdminPortalTest.java
+?? backend-springboot/src/test/java/com/arogya/rural/service/EnhancementWorkflowTest.java
+?? docs/PRESENTATION_DEMO_AND_TECHNICAL_QA.md
+?? docs/admin-portal.md
+?? docs/local-review.md
+?? docs/voice-agent/
+?? docs/workflow-enhancement-files.md
+?? docs/workflow-enhancements.md
+?? frontend/src/api/admin.js
+?? frontend/src/components/AccountRecoveryDialog.jsx
+?? frontend/src/components/AccountSettings.jsx
+?? frontend/src/components/ConfirmActionModal.jsx
+?? frontend/src/components/DoctorLeavePanel.jsx
+?? frontend/src/components/DoctorVerificationPanel.jsx
+?? frontend/src/components/LocalizedText.jsx
+?? frontend/src/components/ProviderIdentification.jsx
+?? frontend/src/i18n/messages.js
+?? frontend/src/pages/ReceiptsPage.jsx
+?? frontend/src/pages/admin/
+?? frontend/src/utils/apiError.js
+?? frontend/src/utils/notificationDestination.js
+?? frontend/src/utils/registration.js
+?? frontend/tests/
+?? package-lock.json
+?? scripts/

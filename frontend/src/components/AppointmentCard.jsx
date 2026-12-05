@@ -1,3 +1,5 @@
+import LocalizedText from './LocalizedText';
+import ProviderIdentification from './ProviderIdentification';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarPlus, CheckCircle2, Clock, FileText, MapPin, Trash2, UserRound, XCircle } from 'lucide-react';
@@ -33,6 +35,7 @@ export default function AppointmentCard({
               <Badge label={appointment.status} variant={appointment.status} />
             </div>
             <p className="mt-1 text-sm text-slate-600">{secondary}</p>
+          <ProviderIdentification doctor={doctor} />
           </div>
         </div>
 
@@ -43,14 +46,14 @@ export default function AppointmentCard({
           </span>
           <span className="inline-flex items-center gap-2 sm:justify-end">
             <MapPin size={16} className="text-field-700" aria-hidden="true" />
-            {patient?.village || 'Village from patient profile'}
+            {appointment.village || 'Consultation location not recorded'}
           </span>
         </div>
       </div>
 
       {appointment.reason && (
         <div className="mt-4 rounded-md bg-slate-50 p-3 text-sm leading-6 text-slate-700">
-          <span className="font-semibold text-slate-900">Reason: </span>
+          <span className="font-semibold text-slate-900"><LocalizedText text="Reason:" /> </span>
           {appointment.reason}
         </div>
       )}
@@ -58,29 +61,19 @@ export default function AppointmentCard({
       {(onReschedule || onCancel || onComplete || onDelete) && (
         <div className="mt-4 flex flex-wrap gap-2">
           {onReschedule && appointment.status === 'booked' && (
-            <Button variant="secondary" size="sm" icon={CalendarPlus} onClick={() => onReschedule(appointment)} disabled={updating}>
-              Reschedule
-            </Button>
+            <Button variant="secondary" size="sm" icon={CalendarPlus} onClick={() => onReschedule(appointment)} disabled={updating}> <LocalizedText text="Reschedule" /> </Button>
           )}
           {onCancel && appointment.status === 'booked' && (
-            <Button variant="secondary" size="sm" icon={XCircle} onClick={() => onCancel(appointment)} disabled={updating}>
-              Cancel
-            </Button>
+            <Button variant="secondary" size="sm" icon={XCircle} onClick={() => onCancel(appointment)} disabled={updating}> <LocalizedText text="Cancel" /> </Button>
           )}
           {onComplete && appointment.status === 'booked' && (
-            <Button variant="subtle" size="sm" icon={CheckCircle2} onClick={() => onComplete(appointment)} disabled={updating}>
-              Complete Visit
-            </Button>
+            <Button variant="subtle" size="sm" icon={CheckCircle2} onClick={() => onComplete(appointment)} disabled={updating}> <LocalizedText text="Complete Visit" /> </Button>
           )}
           {role === 'doctor' && (
-            <Button as={Link} to="/records" variant="secondary" size="sm" icon={FileText}>
-              Patient Records
-            </Button>
+            <Button as={Link} to="/records" variant="secondary" size="sm" icon={FileText}> <LocalizedText text="Patient Records" /> </Button>
           )}
-          {onDelete && (
-            <Button variant="danger" size="sm" icon={Trash2} onClick={() => onDelete(appointment)} disabled={deleting}>
-              Delete
-            </Button>
+          {onDelete && appointment.status === 'booked' && (
+            <Button variant="danger" size="sm" icon={Trash2} onClick={() => onDelete(appointment)} disabled={deleting}> <LocalizedText text="Cancel & Retain" /> </Button>
           )}
         </div>
       )}

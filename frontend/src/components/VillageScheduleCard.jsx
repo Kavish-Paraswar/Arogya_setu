@@ -1,3 +1,4 @@
+import LocalizedText from './LocalizedText';
 import React from 'react';
 import { CalendarClock, MapPin, Stethoscope } from 'lucide-react';
 import Badge from './Badge';
@@ -13,6 +14,7 @@ export default function VillageScheduleCard({ slot, onBook, onDelete, deleting =
 
   return (
     <Card className="p-4">
+      {slot.status === 'cancelled' && <p className="font-semibold text-rose-700"><LocalizedText text="Visit cancelled:" /> {slot.cancellationReason}</p>}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
           {showDoctor && <ProfileAvatar name={doctorName} role="doctor" />}
@@ -44,14 +46,10 @@ export default function VillageScheduleCard({ slot, onBook, onDelete, deleting =
       {(onBook || onDelete) && (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
           {onDelete && (
-            <Button variant="danger" onClick={() => onDelete(slot)} disabled={slot.isBooked || deleting}>
-              Delete Visit
-            </Button>
+            <Button variant="danger" onClick={() => onDelete(slot)} disabled={slot.isBooked || deleting}> <LocalizedText text="Delete Visit" /> </Button>
           )}
           {onBook && (
-            <Button onClick={() => onBook(slot)} disabled={slot.isBooked}>
-              Book Appointment
-            </Button>
+            <Button onClick={() => onBook(slot)} disabled={slot.isBooked || slot.status === 'cancelled'}> <LocalizedText text="Book Appointment" /> </Button>
           )}
         </div>
       )}

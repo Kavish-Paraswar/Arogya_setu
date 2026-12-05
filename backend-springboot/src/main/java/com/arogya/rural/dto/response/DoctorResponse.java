@@ -15,6 +15,13 @@ public class DoctorResponse {
     private Long id;
     private Long userId;
     private Long specializationId;
+
+    private String medicalCouncilName;
+    private String medicalCouncilRegistrationNumber;
+    private String registrationState;
+    private Integer registrationYear;
+    private String verificationStatus;
+    private String internalRegistrationId;
     private String qualification;
     private Integer experienceYears;
     private BigDecimal consultationFee;

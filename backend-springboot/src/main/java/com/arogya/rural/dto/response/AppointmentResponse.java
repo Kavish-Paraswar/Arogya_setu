@@ -11,6 +11,11 @@ import lombok.Setter;
 public class AppointmentResponse {
 
     private Long id;
+    private String state;
+    private String district;
+    private String taluka;
+    private String village;
+    private java.time.LocalDateTime createdAt;
     private Long patientId;
     private Long doctorId;
     private String appointmentDate;

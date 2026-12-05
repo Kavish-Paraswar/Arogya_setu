@@ -1,3 +1,5 @@
+import LocalizedText from '../components/LocalizedText';
+import { apiError } from '../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, SlidersHorizontal, Stethoscope } from 'lucide-react';
@@ -41,7 +43,7 @@ export default function DoctorsPage() {
         );
         setSlotsByDoctor(Object.fromEntries(pairs));
       } catch (err) {
-        setError(err.response?.data?.message || 'We could not load doctors.');
+        setError(apiError(err, 'We could not load doctors.'));
         setDoctors([]);
       } finally {
         setLoading(false);
@@ -81,9 +83,7 @@ export default function DoctorsPage() {
         }
       >
         <div className="grid gap-3 md:grid-cols-[1.2fr_0.8fr_0.8fr_auto]">
-          <label className="block text-sm font-medium text-slate-700">
-            Search
-            <div className="relative mt-1">
+          <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Search" /> <div className="relative mt-1">
               <Search className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" aria-hidden="true" />
               <input
                 value={filters.q}
@@ -93,14 +93,12 @@ export default function DoctorsPage() {
               />
             </div>
           </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Specialization
-            <select
+          <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Specialization" /> <select
               value={filters.specializationId}
               onChange={(event) => setFilters((current) => ({ ...current, specializationId: event.target.value }))}
               className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
             >
-              <option value="">All</option>
+              <option value=""><LocalizedText text="All" /></option>
               {specializations.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -108,9 +106,7 @@ export default function DoctorsPage() {
               ))}
             </select>
           </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Location
-            <input
+          <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Location" /> <input
               value={filters.location}
               onChange={(event) => setFilters((current) => ({ ...current, location: event.target.value }))}
               className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
@@ -123,16 +119,14 @@ export default function DoctorsPage() {
               checked={filters.availableOnly}
               onChange={(event) => setFilters((current) => ({ ...current, availableOnly: event.target.checked }))}
               className="h-4 w-4 rounded border-slate-300 text-brand-700"
-            />
-            Available only
-          </label>
+            /> <LocalizedText text="Available only" /> </label>
         </div>
       </SectionCard>
 
       {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p>}
 
       {loading ? (
-        <p className="text-sm text-slate-600">Loading doctors and schedules...</p>
+        <p className="text-sm text-slate-600"><LocalizedText text="Loading doctors and schedules..." /></p>
       ) : filteredDoctors.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filteredDoctors.map((doctor) => (

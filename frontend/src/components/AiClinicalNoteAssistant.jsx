@@ -1,3 +1,5 @@
+import LocalizedText from './LocalizedText';
+import { apiError } from '../utils/apiError';
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, FileText, RotateCcw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { generateClinicalNoteDraft } from '../api/ai';
@@ -49,7 +51,7 @@ export default function AiClinicalNoteAssistant({ onApply, hasExistingValues = f
       });
     } catch (err) {
       setDraft(null);
-      setError(err.response?.data?.message || 'AI clinical note assistant is temporarily unavailable.');
+      setError(apiError(err, 'AI clinical note assistant is temporarily unavailable.'));
     } finally {
       setGenerating(false);
     }
@@ -75,22 +77,18 @@ export default function AiClinicalNoteAssistant({ onApply, hasExistingValues = f
     <div className="space-y-4 border-b border-slate-100 pb-5">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
-          <FileText size={18} className="text-brand-700" aria-hidden="true" />
-          AI Clinical Note Assistant
-        </p>
-        {draft && <span className="text-xs font-semibold uppercase tracking-wide text-brand-700">Draft only</span>}
+          <FileText size={18} className="text-brand-700" aria-hidden="true" /> <LocalizedText text="AI Clinical Note Assistant" /> </p>
+        {draft && <span className="text-xs font-semibold uppercase tracking-wide text-brand-700"><LocalizedText text="Draft only" /></span>}
       </div>
 
       <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
         <p className="flex items-start gap-2">
           <ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>AI-generated documentation is a draft. Review and verify all information before saving the consultation.</span>
+          <span><LocalizedText text="AI-generated documentation is a draft. Review and verify all information before saving the consultation." /></span>
         </p>
       </div>
 
-      <label className="block text-sm font-medium text-slate-700">
-        Doctor rough notes
-        <textarea
+      <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Doctor rough notes" /> <textarea
           value={roughNotes}
           onChange={(event) => {
             setRoughNotes(event.target.value);
@@ -117,9 +115,7 @@ export default function AiClinicalNoteAssistant({ onApply, hasExistingValues = f
         <div className="space-y-4 border-t border-slate-100 pt-4">
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
-              <Sparkles size={17} className="text-brand-700" aria-hidden="true" />
-              AI Generated Draft
-            </p>
+              <Sparkles size={17} className="text-brand-700" aria-hidden="true" /> <LocalizedText text="AI Generated Draft" /> </p>
             {hasExistingValues && (
               <p className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
                 Applying this draft will replace populated Complete Visit fields.
@@ -137,7 +133,7 @@ export default function AiClinicalNoteAssistant({ onApply, hasExistingValues = f
               <div key={field.key} className={field.key === 'notes' ? 'md:col-span-2' : ''}>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{field.label}</dt>
                 <dd className="mt-1 min-h-10 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm leading-6 text-slate-700">
-                  {draft[field.key] || <span className="text-slate-400">Not provided</span>}
+                  {draft[field.key] || <span className="text-slate-400"><LocalizedText text="Not provided" /></span>}
                 </dd>
               </div>
             ))}
@@ -147,9 +143,7 @@ export default function AiClinicalNoteAssistant({ onApply, hasExistingValues = f
             <Button type="button" variant="secondary" icon={RotateCcw} onClick={handleGenerate} disabled={disabled || generating}>
               {generating ? 'Generating...' : 'Regenerate'}
             </Button>
-            <Button type="button" variant="secondary" icon={Trash2} onClick={handleDiscard} disabled={disabled || generating}>
-              Discard
-            </Button>
+            <Button type="button" variant="secondary" icon={Trash2} onClick={handleDiscard} disabled={disabled || generating}> <LocalizedText text="Discard" /> </Button>
             <Button type="button" icon={CheckCircle2} onClick={handleApply} disabled={disabled || generating}>
               {confirmApply ? 'Confirm Apply' : 'Apply to Form'}
             </Button>

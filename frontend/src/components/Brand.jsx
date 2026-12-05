@@ -1,3 +1,4 @@
+import LocalizedText from './LocalizedText';
 import React from 'react';
 import { HeartPulse, MapPin } from 'lucide-react';
 
@@ -11,7 +12,7 @@ export default function Brand({ compact = false }) {
       {!compact && (
         <div>
           <p className="font-display text-lg font-semibold leading-none text-slate-950">Arogya Rural</p>
-          <p className="text-xs leading-none text-slate-500">Healthcare closer to every village</p>
+          <p className="text-xs leading-none text-slate-500"><LocalizedText text="Healthcare closer to every village" /></p>
         </div>
       )}
     </div>

@@ -1,3 +1,6 @@
+import LocalizedText from '../components/LocalizedText';
+import { apiError } from '../utils/apiError';
+import ProviderIdentification from '../components/ProviderIdentification';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CalendarDays, IndianRupee, MapPin, Stethoscope } from 'lucide-react';
@@ -35,7 +38,7 @@ export default function DoctorDetailsPage() {
         setDoctor(found || null);
         setSlots(sortSlots(slotData || []));
       } catch (err) {
-        setError(err.response?.data?.message || 'We could not load this doctor profile.');
+        setError(apiError(err, 'We could not load this doctor profile.'));
       } finally {
         setLoading(false);
       }
@@ -54,7 +57,7 @@ export default function DoctorDetailsPage() {
   return (
     <DashboardLayout role={user?.role || 'patient'} title="Doctor Profile" subtitle="Doctor details and village visit schedule">
       {loading ? (
-        <p className="text-sm text-slate-600">Loading doctor profile...</p>
+        <p className="text-sm text-slate-600"><LocalizedText text="Loading doctor profile..." /></p>
       ) : error ? (
         <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p>
       ) : !doctor ? (
@@ -63,9 +66,7 @@ export default function DoctorDetailsPage() {
           title="Doctor not found"
           text="The doctor profile may no longer be available."
           action={
-            <Button variant="secondary" onClick={() => navigate('/doctors')}>
-              Back to doctors
-            </Button>
+            <Button variant="secondary" onClick={() => navigate('/doctors')}> <LocalizedText text="Back to doctors" /> </Button>
           }
         />
       ) : (
@@ -90,6 +91,7 @@ export default function DoctorDetailsPage() {
               </div>
               <div className="mt-5 grid gap-3 text-sm text-slate-700">
                 <p>{doctor.qualification || 'Qualification not provided'}</p>
+          <ProviderIdentification doctor={doctor} />
                 <p>{doctor.experienceYears || 0} years of experience</p>
                 <p className="flex items-center gap-2">
                   <IndianRupee size={16} className="text-slate-500" aria-hidden="true" />

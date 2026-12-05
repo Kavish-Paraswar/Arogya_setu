@@ -35,6 +35,7 @@ public class JwtService {
                 .subject(String.valueOf(user.getId()))
                 .claim("id", user.getId())
                 .claim("role", user.getRole().getValue())
+                .claim("version", user.getTokenVersion())
                 .issuedAt(now)
                 .expiration(expiresAt)
                 .signWith(signingKey)
@@ -46,6 +47,10 @@ public class JwtService {
         return Long.valueOf(claims.getSubject());
     }
 
+    public boolean matchesVersion(String token, int version) {
+        Number stored = parseClaims(token).get("version", Number.class);
+        return (stored == null ? 0 : stored.intValue()) == version;
+    }
     public boolean isTokenValid(String token) {
         try {
             parseClaims(token);

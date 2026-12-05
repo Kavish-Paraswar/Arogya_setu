@@ -1,3 +1,4 @@
+import LocalizedText from './LocalizedText';
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
@@ -22,9 +23,11 @@ import { useAuth } from '../state/AuthContext';
 export const navConfig = {
   patient: [
     { to: '/patient', label: 'Home', icon: Home },
+    { to: '/communications', label: 'Calls & follow-ups', icon: Bell },
     { to: '/doctors', label: 'Find Doctors', icon: Search },
     { to: '/village-visits', label: 'Village Visits', icon: MapPinned },
     { to: '/appointments', label: 'Appointments', icon: CalendarDays },
+    { to: '/receipts', label: 'Receipts', icon: FileText },
     { to: '/records', label: 'Medical Records', icon: FileText },
     { to: '/prescriptions', label: 'Prescriptions', icon: Pill },
     { to: '/notifications', label: 'Notifications', icon: Bell },
@@ -33,6 +36,7 @@ export const navConfig = {
   ],
   doctor: [
     { to: '/doctor', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/communications', label: 'Calls & follow-ups', icon: Bell },
     { to: '/doctor/schedule', label: 'Village Schedule', icon: MapPinned },
     { to: '/appointments', label: 'Appointments', icon: CalendarDays },
     { to: '/records', label: 'Patient Records', icon: ClipboardList },
@@ -41,12 +45,17 @@ export const navConfig = {
     { to: '/profile', label: 'Profile', icon: UserRound }
   ],
   admin: [
-    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/doctors', label: 'Doctors', icon: Stethoscope },
-    { to: '/appointments', label: 'Appointments', icon: CalendarDays },
-    { to: '/records', label: 'Records', icon: ClipboardList },
-    { to: '/notifications', label: 'Notifications', icon: Bell },
-    { to: '/profile', label: 'Profile', icon: Settings }
+    { to: '/admin', label: 'Overview', icon: LayoutDashboard },
+    { to: '/communications', label: 'Calls & follow-ups', icon: Bell },
+    { to: '/admin/doctors', label: 'Doctor Verification', icon: Stethoscope },
+    { to: '/admin/patients', label: 'Patients', icon: UserRound },
+    { to: '/admin/appointments', label: 'Appointments', icon: CalendarDays },
+    { to: '/admin/schedules', label: 'Village Schedules', icon: MapPinned },
+    { to: '/admin/invoices', label: 'Billing', icon: FileText },
+    { to: '/admin/reports', label: 'Reports', icon: ClipboardList },
+    { to: '/admin/audit-logs', label: 'Audit Logs', icon: Settings },
+    { to: '/notifications', label: 'Notifications', icon: Bell }
+
   ]
 };
 
@@ -66,6 +75,7 @@ export default function Sidebar({ role }) {
             <NavLink
               key={item.to}
               to={item.to}
+              end
               className={({ isActive }) =>
                 `${linkBase} ${
                   isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
@@ -73,7 +83,7 @@ export default function Sidebar({ role }) {
               }
             >
               <Icon size={18} aria-hidden="true" />
-              {item.label}
+              <LocalizedText text={item.label} />
             </NavLink>
           );
         })}
@@ -91,9 +101,7 @@ export default function Sidebar({ role }) {
           type="button"
           onClick={logout}
           className="mt-3 h-10 w-full rounded-md border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Logout
-        </button>
+        > <LocalizedText text="Logout" /> </button>
       </div>
     </aside>
   );

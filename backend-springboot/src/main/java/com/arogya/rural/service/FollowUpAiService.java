@@ -48,6 +48,7 @@ public class FollowUpAiService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final AppointmentRepository appointmentRepository;
     private final NotificationService notificationService;
+    private final com.arogya.rural.voice.VoiceWorkflow voiceWorkflow;
 
     public FollowUpAnalysisResponse analyze(UserPrincipal currentUser, FollowUpAnalyzeRequest request) {
         Doctor doctor = resolveDoctor(currentUser);
@@ -68,6 +69,7 @@ public class FollowUpAiService {
         return response;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public NotificationResponse createReminder(UserPrincipal currentUser, FollowUpReminderRequest request) {
         Doctor doctor = resolveDoctor(currentUser);
         if (request == null) {
@@ -90,7 +92,16 @@ public class FollowUpAiService {
             message = message + " Reason: " + reason;
         }
 
-        return notificationService.createForUser(patient.getUser(), "Follow-up reminder", message, "follow-up");
+        if(request.getSourceAppointmentId()!=null) {
+            var source=appointmentRepository.findById(request.getSourceAppointmentId()).orElseThrow(()->new ResourceNotFoundException("Source appointment not found"));
+            if(!source.getPatient().getId().equals(patient.getId()) || !source.getDoctor().getId().equals(doctor.getId())) throw new AccessDeniedException("Source appointment access denied");
+        }
+        if(request.getSourceMedicalRecordId()!=null) {
+            var source=medicalRecordRepository.findById(request.getSourceMedicalRecordId()).orElseThrow(()->new ResourceNotFoundException("Source record not found"));
+            if(!source.getPatient().getId().equals(patient.getId()) || !source.getDoctor().getId().equals(doctor.getId())) throw new AccessDeniedException("Source record access denied");
+        }
+        var task=voiceWorkflow.createFollowup(patient.getId(), doctor.getId(), currentUser.getId(), request.getFollowUpDate(), reminderMessage,request.getSourceAppointmentId(),request.getSourceMedicalRecordId());
+        return notificationService.createForUserOnce(patient.getUser(), "Follow-up reminder", message, "follow-up", "voice-followup:"+task.getId());
     }
 
     private Doctor resolveDoctor(UserPrincipal currentUser) {
@@ -98,8 +109,10 @@ public class FollowUpAiService {
             throw new AccessDeniedException("Only doctors can manage follow-up reminders");
         }
 
-        return doctorRepository.findByUserIdWithDetails(currentUser.getId())
+        Doctor doctor = doctorRepository.findByUserIdWithDetails(currentUser.getId())
                 .orElseThrow(() -> new BadRequestException("Doctor profile not found"));
+        ProviderGuard.requireActive(doctor);
+        return doctor;
     }
 
     private void ensureDoctorCanAccessPatient(Long doctorId, Long patientId) {

@@ -28,6 +28,11 @@ public class RegisterRequest {
 
     private Long specializationId;
     private String specializationName;
+
+    private String medicalCouncilName;
+    private String medicalCouncilRegistrationNumber;
+    private String registrationState;
+    private Integer registrationYear;
     private String qualification;
     private Integer experienceYears;
     private BigDecimal consultationFee;

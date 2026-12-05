@@ -1,3 +1,6 @@
+import LocalizedText from '../components/LocalizedText';
+import { apiError } from '../utils/apiError';
+import DoctorVerificationPanel from '../components/DoctorVerificationPanel';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, ClipboardList, FileText, MapPinned, Pill, Plus, Users } from 'lucide-react';
@@ -24,6 +27,7 @@ const today = getLocalDateISO();
 
 export default function DoctorDashboard() {
   const { user } = useAuth();
+  const [verificationStatus, setVerificationStatus] = useState(null);
   const [appointments, setAppointments] = useState([]);
   const [records, setRecords] = useState([]);
   const [availability, setAvailability] = useState([]);
@@ -59,7 +63,7 @@ export default function DoctorDashboard() {
         setRecords(recordData || []);
         setAvailability(sortSlots(availabilityData || []));
       } catch (err) {
-        setError(err.response?.data?.message || 'We could not load your doctor workspace.');
+        setError(apiError(err, 'We could not load your doctor workspace.'));
       } finally {
         setLoading(false);
       }
@@ -150,7 +154,7 @@ export default function DoctorDashboard() {
       setRecords((list) => [recordForState, ...list]);
       setActiveVisit(null);
     } catch (err) {
-      setError(err.response?.data?.message || 'We could not complete this visit.');
+      setError(apiError(err, 'We could not complete this visit.'));
     } finally {
       setSavingVisit(false);
     }
@@ -158,14 +162,15 @@ export default function DoctorDashboard() {
 
   return (
     <DashboardLayout role="doctor" title="Doctor Dashboard" subtitle="Manage village visits, appointments, and care records">
+      <DoctorVerificationPanel onStatus={setVerificationStatus} />
+      {verificationStatus === 'verified' && <>
+
       <PageHeader
         eyebrow="Doctor workspace"
         title={`Good ${new Date().getHours() < 12 ? 'morning' : 'day'}, Dr. ${user?.name?.replace(/^Dr\\.?\\s*/i, '').split(' ')[0] || 'Doctor'}`}
         text="Publish village visits, see appointment queues, and complete consultations with records and prescriptions."
         action={
-          <Button as={Link} to="/doctor/schedule" icon={Plus}>
-            Add Village Visit
-          </Button>
+          <Button as={Link} to="/doctor/schedule" icon={Plus}> <LocalizedText text="Add Village Visit" /> </Button>
         }
       />
 
@@ -180,7 +185,7 @@ export default function DoctorDashboard() {
       <section className="grid gap-5 xl:grid-cols-[1.05fr_0.95fr]">
         <SectionCard title="Today's Schedule">
           {loading ? (
-            <p className="text-sm text-slate-600">Loading today's work...</p>
+            <p className="text-sm text-slate-600"><LocalizedText text="Loading today's work..." /></p>
           ) : todayVisits.length > 0 ? (
             <div className="space-y-3">
               {todayVisits.map((slot) => (
@@ -193,9 +198,7 @@ export default function DoctorDashboard() {
               title="No village visit planned for today"
               text="Publish a visit when you know which village you will serve next."
               action={
-                <Button as={Link} to="/doctor/schedule" variant="secondary">
-                  Plan a Village Visit
-                </Button>
+                <Button as={Link} to="/doctor/schedule" variant="secondary"> <LocalizedText text="Plan a Village Visit" /> </Button>
               }
             />
           )}
@@ -203,7 +206,7 @@ export default function DoctorDashboard() {
 
         <SectionCard title="Recent Appointments">
           {loading ? (
-            <p className="text-sm text-slate-600">Loading appointments...</p>
+            <p className="text-sm text-slate-600"><LocalizedText text="Loading appointments..." /></p>
           ) : bookedAppointments.length > 0 ? (
             <div className="space-y-3">
               {bookedAppointments.slice(0, 3).map((appointment) => (
@@ -242,7 +245,7 @@ export default function DoctorDashboard() {
 
         <SectionCard title="Recent Medical Notes">
           {loading ? (
-            <p className="text-sm text-slate-600">Loading records...</p>
+            <p className="text-sm text-slate-600"><LocalizedText text="Loading records..." /></p>
           ) : records.length > 0 ? (
             <div className="space-y-3">
               {records.slice(0, 3).map((record) => (
@@ -271,9 +274,7 @@ export default function DoctorDashboard() {
               disabled={savingVisit}
             />
             <form className="grid gap-4 md:grid-cols-2" onSubmit={handleVisitSubmit}>
-              <label className="block text-sm font-medium text-slate-700">
-                Visit date
-                <input
+              <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Visit date" /> <input
                   type="date"
                   value={visitForm.visitDate}
                   onChange={(event) => setVisitForm((current) => ({ ...current, visitDate: event.target.value }))}
@@ -281,58 +282,47 @@ export default function DoctorDashboard() {
                   required
                 />
               </label>
-              <label className="block text-sm font-medium text-slate-700">
-                Diagnosis
-                <input
+              <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Diagnosis" /> <input
                   value={visitForm.diagnosis}
                   onChange={(event) => setVisitForm((current) => ({ ...current, diagnosis: event.target.value }))}
                   className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                   required
                 />
               </label>
-              <label className="block text-sm font-medium text-slate-700">
-                Treatment
-                <input
+              <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Treatment" /> <input
                   value={visitForm.treatment}
                   onChange={(event) => setVisitForm((current) => ({ ...current, treatment: event.target.value }))}
                   className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                 />
               </label>
-              <label className="block text-sm font-medium text-slate-700">
-                Medicines
-                <input
+              <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Medicines" /> <input
                   value={visitForm.medicines}
                   onChange={(event) => setVisitForm((current) => ({ ...current, medicines: event.target.value }))}
                   className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                 />
               </label>
-              <label className="block text-sm font-medium text-slate-700">
-                Dosage instructions
-                <input
+              <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Dosage instructions" /> <input
                   value={visitForm.dosageInstructions}
                   onChange={(event) => setVisitForm((current) => ({ ...current, dosageInstructions: event.target.value }))}
                   className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                 />
               </label>
-              <label className="block text-sm font-medium text-slate-700 md:col-span-2">
-                Notes
-                <textarea
+              <label className="block text-sm font-medium text-slate-700 md:col-span-2"> <LocalizedText text="Notes" /> <textarea
                   value={visitForm.notes}
                   onChange={(event) => setVisitForm((current) => ({ ...current, notes: event.target.value }))}
                   rows={3}
                   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
                 />
               </label>
-              <AiFollowUpAssistant
+              <AiFollowUpAssistant key={`followup-${activeVisit.id}`}
                 patientId={activeVisit.patientId}
+                sourceAppointmentId={activeVisit.id}
                 visitDate={visitForm.visitDate}
                 visitForm={visitForm}
                 disabled={savingVisit}
               />
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end md:col-span-2">
-                <Button variant="secondary" onClick={() => setActiveVisit(null)} disabled={savingVisit}>
-                  Close
-                </Button>
+                <Button variant="secondary" onClick={() => setActiveVisit(null)} disabled={savingVisit}> <LocalizedText text="Close" /> </Button>
                 <Button type="submit" disabled={savingVisit}>
                   {savingVisit ? 'Saving...' : 'Complete Visit'}
                 </Button>
@@ -341,6 +331,7 @@ export default function DoctorDashboard() {
           </div>
         </SectionCard>
       )}
+      </>}
     </DashboardLayout>
   );
 }

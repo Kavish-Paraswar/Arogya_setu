@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.Optional;
 
-public interface PatientRepository extends JpaRepository<Patient, Long> {
+public interface PatientRepository extends JpaRepository<Patient, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Patient> {
 
     Optional<Patient> findByUserId(Long userId);
 

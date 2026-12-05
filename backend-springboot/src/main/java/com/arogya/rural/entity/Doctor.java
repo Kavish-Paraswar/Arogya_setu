@@ -17,7 +17,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "doctors")
+@Table(name = "doctors", uniqueConstraints = @jakarta.persistence.UniqueConstraint(name="uk_doctor_council", columnNames={"medical_council_name", "medical_council_registration_number"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -35,6 +35,23 @@ public class Doctor {
     @JoinColumn(name = "specialization_id", nullable = false)
     private Specialization specialization;
 
+
+    private String medicalCouncilName;
+    private String medicalCouncilRegistrationNumber;
+    private String registrationState;
+    private Integer registrationYear;
+    @Column(nullable=false, columnDefinition="varchar(20) default 'pending'")
+    private String verificationStatus = "pending";
+    private java.time.LocalDateTime verificationSubmittedAt;
+    private java.time.LocalDateTime verifiedAt;
+    private Long verifiedBy;
+    @Column(length=2000)
+    private String verificationNote;
+    @Column(length=2000)
+    private String rejectionReason;
+    private String verificationSourceUrl;
+    @Column(unique=true)
+    private String internalRegistrationId;
     private String qualification;
 
     @Column(name = "experience_years")

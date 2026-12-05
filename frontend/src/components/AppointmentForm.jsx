@@ -1,3 +1,5 @@
+import LocalizedText from './LocalizedText';
+import { apiError } from '../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarCheck, MapPin, Send } from 'lucide-react';
 import { useAuth } from '../state/AuthContext';
@@ -18,7 +20,7 @@ import {
 
 const today = getLocalDateISO();
 
-export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultDate = '', compact = false }) {
+export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultDate = '', defaultTime = '', compact = false }) {
   const { user } = useAuth();
   const [doctors, setDoctors] = useState([]);
   const [slots, setSlots] = useState([]);
@@ -31,7 +33,7 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
     specializationId: '',
     doctorId: defaultDoctorId,
     date: defaultDate,
-    time: '',
+    time: defaultTime,
     reason: ''
   });
 
@@ -43,7 +45,7 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
         const data = await fetchDoctors();
         setDoctors((data || []).map(normalizeDoctor));
       } catch (err) {
-        setError(err.response?.data?.message || 'We could not load doctors right now.');
+        setError(apiError(err, 'We could not load doctors right now.'));
         setDoctors([]);
       } finally {
         setLoading(false);
@@ -72,7 +74,7 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
         const data = await fetchAvailability({ doctorId: form.doctorId, date: form.date });
         setSlots((data || []).filter((slot) => !slot.isBooked));
       } catch (err) {
-        setError(err.response?.data?.message || 'We could not load open slots for this doctor.');
+        setError(apiError(err, 'We could not load open slots for this doctor.'));
         setSlots([]);
       } finally {
         setSlotsLoading(false);
@@ -131,17 +133,13 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
     return (
       <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-5">
         <p className="flex items-center gap-2 text-lg font-semibold text-emerald-800">
-          <CalendarCheck size={22} aria-hidden="true" />
-          Appointment Confirmed
-        </p>
+          <CalendarCheck size={22} aria-hidden="true" /> <LocalizedText text="Appointment Confirmed" /> </p>
         <div className="mt-3 grid gap-1 text-sm text-emerald-900">
           <span>{getDoctorName(success.doctor)}</span>
           <span>{formatDate(success.appointmentDate)} at {success.appointmentTime}</span>
           <span>{success.slot ? formatShortLocation(success.slot) : 'Village schedule selected'}</span>
         </div>
-        <Button variant="secondary" className="mt-4" onClick={() => setSuccess(null)}>
-          Book another appointment
-        </Button>
+        <Button variant="secondary" className="mt-4" onClick={() => setSuccess(null)}> <LocalizedText text="Book another appointment" /> </Button>
       </div>
     );
   }
@@ -150,14 +148,12 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
     <form className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]" onSubmit={handleSubmit}>
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700">
-            Specialization
-            <select
+          <label className="text-sm font-medium text-slate-700"> <LocalizedText text="Specialization" /> <select
               className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
               value={form.specializationId}
               onChange={(event) => setForm((current) => ({ ...current, specializationId: event.target.value, doctorId: '', time: '' }))}
             >
-              <option value="">Any specialization</option>
+              <option value=""><LocalizedText text="Any specialization" /></option>
               {specializationOptions.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -165,9 +161,7 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
               ))}
             </select>
           </label>
-          <label className="text-sm font-medium text-slate-700">
-            Doctor
-            <select
+          <label className="text-sm font-medium text-slate-700"> <LocalizedText text="Doctor" /> <select
               className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
               value={form.doctorId}
               onChange={(event) => setForm((current) => ({ ...current, doctorId: event.target.value, time: '' }))}
@@ -185,9 +179,7 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700">
-            Visit date
-            <input
+          <label className="text-sm font-medium text-slate-700"> <LocalizedText text="Visit date" /> <input
               type="date"
               min={today}
               className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
@@ -196,9 +188,7 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
               required
             />
           </label>
-          <label className="text-sm font-medium text-slate-700">
-            Open slot
-            <select
+          <label className="text-sm font-medium text-slate-700"> <LocalizedText text="Open slot" /> <select
               className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
               value={form.time}
               onChange={(event) => setForm((current) => ({ ...current, time: event.target.value }))}
@@ -217,9 +207,7 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
           </label>
         </div>
 
-        <label className="block text-sm font-medium text-slate-700">
-          Reason for visit
-          <textarea
+        <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Reason for visit" /> <textarea
             className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
             value={form.reason}
             onChange={(event) => setForm((current) => ({ ...current, reason: event.target.value }))}
@@ -239,10 +227,10 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
       </div>
 
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-        <p className="text-sm font-semibold text-slate-950">Booking summary</p>
+        <p className="text-sm font-semibold text-slate-950"><LocalizedText text="Booking summary" /></p>
         <div className="mt-4 space-y-3 text-sm text-slate-700">
           <p>
-            <span className="font-semibold text-slate-950">Doctor: </span>
+            <span className="font-semibold text-slate-950"><LocalizedText text="Doctor:" /> </span>
             {selectedDoctor ? `${getDoctorName(selectedDoctor)} - ${getSpecializationName(selectedDoctor)}` : 'Select doctor'}
           </p>
           <p>

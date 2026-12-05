@@ -1,3 +1,5 @@
+import LocalizedText from './LocalizedText';
+import { apiError } from '../utils/apiError';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Bot, IndianRupee, Languages, Mic, Send, ShieldAlert, Sparkles, Square, Stethoscope, Volume2 } from 'lucide-react';
@@ -71,7 +73,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
     } catch (err) {
       setAssessment(null);
       setDoctors([]);
-      setError(err.response?.data?.message || 'AI symptom assistant is temporarily unavailable.');
+      setError(apiError(err, 'AI symptom assistant is temporarily unavailable.'));
     } finally {
       setLoading(false);
     }
@@ -129,7 +131,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
         updateLanguage(response.language);
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Voice transcription is temporarily unavailable. Please type symptoms manually.');
+      setError(apiError(err, 'Voice transcription is temporarily unavailable. Please type symptoms manually.'));
     } finally {
       setTranscribing(false);
     }
@@ -174,15 +176,13 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
             <p className="flex items-start gap-2">
               <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>This assistant provides preliminary triage guidance only and does not provide a medical diagnosis.</span>
+              <span><LocalizedText text="This assistant provides preliminary triage guidance only and does not provide a medical diagnosis." /></span>
             </p>
           </div>
 
           <label className="block text-sm font-medium text-slate-700">
             <span className="flex items-center gap-2">
-              <Languages size={16} className="text-brand-700" aria-hidden="true" />
-              Language
-            </span>
+              <Languages size={16} className="text-brand-700" aria-hidden="true" /> <LocalizedText text="Language" /> </span>
             <span className="mt-2 grid grid-cols-3 overflow-hidden rounded-md border border-slate-200 bg-white">
               {voiceLanguages.map((item) => (
                 <button
@@ -202,16 +202,12 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
 
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm font-semibold text-slate-950">Voice symptoms</p>
+              <p className="text-sm font-semibold text-slate-950"><LocalizedText text="Voice symptoms" /></p>
               <div className="flex flex-wrap gap-2">
                 {recording ? (
-                  <Button type="button" variant="danger" size="sm" icon={Square} onClick={stopRecording}>
-                    Stop Recording
-                  </Button>
+                  <Button type="button" variant="danger" size="sm" icon={Square} onClick={stopRecording}> <LocalizedText text="Stop Recording" /> </Button>
                 ) : (
-                  <Button type="button" variant="secondary" size="sm" icon={Mic} onClick={startRecording} disabled={loading || transcribing}>
-                    Start Recording
-                  </Button>
+                  <Button type="button" variant="secondary" size="sm" icon={Mic} onClick={startRecording} disabled={loading || transcribing}> <LocalizedText text="Start Recording" /> </Button>
                 )}
               </div>
             </div>
@@ -220,9 +216,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
             </p>
           </div>
 
-          <label className="block text-sm font-medium text-slate-700">
-            Symptoms
-            <textarea
+          <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Symptoms" /> <textarea
               value={symptoms}
               onChange={(event) => setSymptoms(event.target.value)}
               rows={compact ? 4 : 5}
@@ -245,12 +239,8 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <p className="flex items-center gap-2 text-sm font-semibold text-brand-700">
-                    <Bot size={18} aria-hidden="true" />
-                    AI assessment
-                  </p>
-                  <Button type="button" variant="secondary" size="sm" icon={Volume2} onClick={readResponse}>
-                    Read Response
-                  </Button>
+                    <Bot size={18} aria-hidden="true" /> <LocalizedText text="AI assessment" /> </p>
+                  <Button type="button" variant="secondary" size="sm" icon={Volume2} onClick={readResponse}> <LocalizedText text="Read Response" /> </Button>
                 </div>
                 <div className="mt-3 grid gap-3 text-sm text-slate-700">
                   <p>
@@ -258,7 +248,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
                     {assessment.recommendedSpecialization}
                   </p>
                   <p>
-                    <span className="font-semibold text-slate-950">Reason: </span>
+                    <span className="font-semibold text-slate-950"><LocalizedText text="Reason:" /> </span>
                     {assessment.reason}
                   </p>
                   <p>
@@ -270,9 +260,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
 
               <div className="rounded-lg border border-slate-200 bg-white p-4">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
-                  <AlertTriangle size={17} className="text-amber-600" aria-hidden="true" />
-                  Warning signs
-                </p>
+                  <AlertTriangle size={17} className="text-amber-600" aria-hidden="true" /> <LocalizedText text="Warning signs" /> </p>
                 {assessment.warningSigns?.length > 0 ? (
                   <ul className="mt-3 grid gap-2 text-sm text-slate-700">
                     {assessment.warningSigns.map((item) => (
@@ -290,9 +278,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-semibold text-slate-950">Matching doctors</p>
                   {doctorLimit && doctors.length > doctorLimit && (
-                    <Button as={Link} to="/doctors" variant="secondary" size="sm">
-                      View all
-                    </Button>
+                    <Button as={Link} to="/doctors" variant="secondary" size="sm"> <LocalizedText text="View all" /> </Button>
                   )}
                 </div>
                 {visibleDoctors.length > 0 ? (
@@ -314,12 +300,8 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
                           </div>
                         </div>
                         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                          <Button as={Link} to={`/doctors/${doctor.id}`} variant="secondary" className="flex-1">
-                            View Schedule
-                          </Button>
-                          <Button as={Link} to="/appointments" className="flex-1">
-                            Book Appointment
-                          </Button>
+                          <Button as={Link} to={`/doctors/${doctor.id}`} variant="secondary" className="flex-1"> <LocalizedText text="View Schedule" /> </Button>
+                          <Button as={Link} to="/appointments" className="flex-1"> <LocalizedText text="Book Appointment" /> </Button>
                         </div>
                       </div>
                     ))}

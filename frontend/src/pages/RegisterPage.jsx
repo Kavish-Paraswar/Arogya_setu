@@ -1,3 +1,6 @@
+import { registrationErrors, optionalNumber } from '../utils/registration';
+import LocalizedText from '../components/LocalizedText';
+import { apiError } from '../utils/apiError';
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, HeartPulse, Mail, MapPinned, Stethoscope, UserRound } from 'lucide-react';
@@ -10,15 +13,20 @@ import { useAuth } from '../state/AuthContext';
 import { specializations } from '../data/specializations';
 import { formatLocation } from '../utils/formatters';
 
-const steps = ['Account', 'Location', 'Profile'];
+
 
 const initialForm = {
   name: '',
   email: '',
   role: 'patient',
   password: '',
+  confirmPassword: '',
   specializationId: '',
   specializationName: '',
+  medicalCouncilName: '',
+  medicalCouncilRegistrationNumber: '',
+  registrationState: '',
+  registrationYear: '',
   qualification: '',
   experienceYears: '',
   consultationFee: '',
@@ -43,28 +51,31 @@ export default function RegisterPage() {
 
   const isPatient = form.role === 'patient';
   const isDoctor = form.role === 'doctor';
+  const steps = ['Account', isDoctor ? 'Professional Details' : 'Location', 'Profile', 'Review'];
+  const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState({});
   const locationLabel = useMemo(() => formatLocation(form, 'Select your village location'), [form.state, form.district, form.taluka, form.village]);
 
   const update = (patch) => setForm((current) => ({ ...current, ...patch }));
 
-  const canContinue = () => {
-    if (step === 0) return form.name && form.email && form.password && form.role;
-    if (step === 1 && isPatient) return form.state && form.district && form.taluka && form.village;
-    return true;
-  };
+  const canContinue = () => Object.keys(registrationErrors(form,step)).length === 0;
 
   const buildPayload = () => ({
-    name: form.name,
-    email: form.email,
+    name: form.name.trim(),
+    email: form.email.trim(),
     role: form.role,
     password: form.password,
     specializationId: isDoctor && form.specializationId ? Number(form.specializationId) : undefined,
     specializationName: isDoctor
       ? specializations.find((item) => String(item.id) === String(form.specializationId))?.name || form.specializationName
       : undefined,
+    medicalCouncilName: isDoctor ? form.medicalCouncilName : undefined,
+    medicalCouncilRegistrationNumber: isDoctor ? form.medicalCouncilRegistrationNumber : undefined,
+    registrationState: isDoctor ? form.registrationState : undefined,
+    registrationYear: isDoctor && form.registrationYear ? Number(form.registrationYear) : undefined,
     qualification: isDoctor ? form.qualification : undefined,
-    experienceYears: isDoctor && form.experienceYears ? Number(form.experienceYears) : undefined,
-    consultationFee: isDoctor && form.consultationFee ? Number(form.consultationFee) : undefined,
+    experienceYears: isDoctor ? optionalNumber(form.experienceYears) : undefined,
+    consultationFee: isDoctor ? optionalNumber(form.consultationFee) : undefined,
     age: isPatient && form.age ? Number(form.age) : undefined,
     gender: isPatient ? form.gender : undefined,
     phone: isPatient ? form.phone : undefined,
@@ -80,21 +91,26 @@ export default function RegisterPage() {
     event.preventDefault();
     if (step < steps.length - 1) {
       if (!canContinue()) {
+        setErrors(registrationErrors(form,step));
         setError('Please complete the required fields before continuing.');
         return;
       }
       setError('');
+      setErrors({});
       setStep((current) => current + 1);
       return;
     }
 
+    if (loading) return;
+    setErrors({});
     setError('');
     setLoading(true);
     try {
       const user = await register(buildPayload());
       navigate(`/${user.role}`);
     } catch (err) {
-      setError(err.response?.data?.message || 'We could not create your account. Please check the details.');
+      setErrors(err.response?.data?.fieldErrors || {});
+      setError(apiError(err, 'We could not create your account. Please check the details.'));
     } finally {
       setLoading(false);
     }
@@ -112,28 +128,24 @@ export default function RegisterPage() {
       <main className="mx-auto grid max-w-7xl gap-8 px-4 pb-10 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
         <aside className="space-y-5">
           <div>
-            <p className="text-sm font-semibold text-brand-700">Create your account</p>
-            <h1 className="mt-2 font-display text-4xl font-semibold leading-tight text-slate-950">
-              Start with your village, then connect to care.
-            </h1>
+            <p className="text-sm font-semibold text-brand-700"><LocalizedText text="Create your account" /></p>
+            <h1 className="mt-2 font-display text-4xl font-semibold leading-tight text-slate-950"> <LocalizedText text="Start with your village, then connect to care." /> </h1>
             <p className="mt-4 text-sm leading-6 text-slate-700">
-              Patient location helps Arogya Rural show doctor visits near your village. Doctors can publish visits after registration.
+              Patient location helps Arogya Rural show doctor visits near your village. Doctors can publish visits after administrator verification.
             </p>
           </div>
           <Card className="p-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
-              <MapPinned size={17} className="text-field-700" aria-hidden="true" />
-              Current location selection
-            </p>
+              <MapPinned size={17} className="text-field-700" aria-hidden="true" /> <LocalizedText text="Current location selection" /> </p>
             <p className="mt-2 text-sm leading-6 text-slate-600">{isPatient ? locationLabel : 'Doctors publish visit locations after login.'}</p>
           </Card>
         </aside>
 
         <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-card sm:p-7">
-          <div className="mb-6 grid grid-cols-3 gap-2">
+          <div className="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-2">
             {steps.map((label, index) => (
               <div
-                key={label}
+                key=<LocalizedText text={label} />
                 className={`rounded-md border px-3 py-2 text-sm font-semibold ${
                   index === step
                     ? 'border-brand-200 bg-brand-50 text-brand-800'
@@ -144,7 +156,7 @@ export default function RegisterPage() {
               >
                 <span className="flex items-center gap-2">
                   {index < step ? <CheckCircle2 size={16} aria-hidden="true" /> : index + 1}
-                  {label}
+                  <LocalizedText text={label} />
                 </span>
               </div>
             ))}
@@ -154,14 +166,14 @@ export default function RegisterPage() {
             {step === 0 && (
               <div className="space-y-5">
                 <div>
-                  <h2 className="font-display text-2xl font-semibold text-slate-950">Basic Information</h2>
+                  <h2 className="font-display text-2xl font-semibold text-slate-950"><LocalizedText text="Basic Information" /></h2>
                   <p className="mt-1 text-sm text-slate-600">Choose the role that matches how you will use Arogya Rural.</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   {[
                     ['patient', UserRound, 'Patient', 'Find village visits and book appointments.'],
-                    ['doctor', Stethoscope, 'Doctor', 'Publish village schedules and manage records.'],
-                    ['admin', HeartPulse, 'Admin', 'Monitor reports and platform activity.']
+                    ['doctor', Stethoscope, 'Doctor', 'Apply for professional verification.']
+
                   ].map(([role, Icon, title, text]) => (
                     <button
                       key={role}
@@ -178,21 +190,19 @@ export default function RegisterPage() {
                   ))}
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Full name
-                    <input
+                  <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Full name" /> <input
+                      autoComplete="name"
                       value={form.name}
                       onChange={(event) => update({ name: event.target.value })}
                       className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                       required
                     />
                   </label>
-                  <label className="block text-sm font-medium text-slate-700">
-                    Email
-                    <div className="relative mt-1">
+                  <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Email" /> <div className="relative mt-1">
                       <Mail className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" aria-hidden="true" />
                       <input
                         type="email"
+                        autoComplete="email"
                         value={form.email}
                         onChange={(event) => update({ email: event.target.value })}
                         className="h-11 w-full rounded-md border border-slate-200 bg-white pl-10 pr-3 text-sm"
@@ -200,10 +210,9 @@ export default function RegisterPage() {
                       />
                     </div>
                   </label>
-                  <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-                    Password
-                    <input
-                      type="password"
+                  <label className="block text-sm font-medium text-slate-700 sm:col-span-2"> <LocalizedText text="Password" /> <input
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       minLength={6}
                       value={form.password}
                       onChange={(event) => update({ password: event.target.value })}
@@ -211,6 +220,9 @@ export default function RegisterPage() {
                       required
                     />
                   </label>
+                  <label className="block text-sm font-medium text-slate-700"><LocalizedText text="Confirm password" /><input type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={form.confirmPassword} onChange={e=>update({confirmPassword:e.target.value})} className="mt-1 h-11 w-full rounded border px-3" /></label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} /><LocalizedText text="Show password" /></label>
+                  {form.confirmPassword && form.confirmPassword!==form.password && <p role="alert" className="text-rose-700"><LocalizedText text="Passwords do not match." /></p>}
                 </div>
               </div>
             )}
@@ -224,7 +236,7 @@ export default function RegisterPage() {
                   <p className="mt-1 text-sm text-slate-600">
                     {isPatient
                       ? 'This location is used to show doctors visiting your village.'
-                      : 'Doctors need professional details. Admin accounts can continue.'}
+                      : 'Doctors must provide professional registration details for manual review.'}
                   </p>
                 </div>
 
@@ -242,15 +254,17 @@ export default function RegisterPage() {
 
                 {isDoctor && (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="block text-sm font-medium text-slate-700">
-                      Specialization
-                      <select
+                    {['medicalCouncilName','medicalCouncilRegistrationNumber','registrationState','registrationYear'].map(key => <label key={key} className="block text-sm font-medium text-slate-700">
+                      {{ medicalCouncilName: 'Medical council name', medicalCouncilRegistrationNumber: 'Claimed medical registration number', registrationState: 'Registration state', registrationYear: 'Registration year (optional)' }[key]}
+                      <input type={key==='registrationYear'?'number':'text'} required={key!=='registrationYear'} maxLength={255} value={form[key]} onChange={e=>update({[key]:e.target.value})} className="mt-1 h-11 w-full rounded-md border border-slate-200 px-3" />
+                    </label>)}
+                    <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Specialization" /> <select
                         value={form.specializationId}
                         onChange={(event) => update({ specializationId: event.target.value })}
                         className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                         required
                       >
-                        <option value="">Select specialization</option>
+                        <option value=""><LocalizedText text="Select specialization" /></option>
                         {specializations.map((item) => (
                           <option key={item.id} value={item.id}>
                             {item.name}
@@ -258,9 +272,7 @@ export default function RegisterPage() {
                         ))}
                       </select>
                     </label>
-                    <label className="block text-sm font-medium text-slate-700">
-                      Qualification
-                      <input
+                    <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Qualification" /> <input
                         value={form.qualification}
                         onChange={(event) => update({ qualification: event.target.value })}
                         className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
@@ -268,9 +280,7 @@ export default function RegisterPage() {
                         required
                       />
                     </label>
-                    <label className="block text-sm font-medium text-slate-700">
-                      Experience years
-                      <input
+                    <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Experience years" /> <input
                         type="number"
                         min="0"
                         value={form.experienceYears}
@@ -279,9 +289,7 @@ export default function RegisterPage() {
                         required
                       />
                     </label>
-                    <label className="block text-sm font-medium text-slate-700">
-                      Consultation fee
-                      <input
+                    <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Consultation fee" /> <input
                         type="number"
                         min="0"
                         value={form.consultationFee}
@@ -293,30 +301,19 @@ export default function RegisterPage() {
                   </div>
                 )}
 
-                {form.role === 'admin' && (
-                  <Card className="p-4">
-                    <p className="font-semibold text-slate-950">Admin account</p>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">
-                      Admin access is protected by role-based backend permissions after registration.
-                    </p>
-                  </Card>
-                )}
+
               </div>
             )}
 
             {step === 2 && (
               <div className="space-y-5">
                 <div>
-                  <h2 className="font-display text-2xl font-semibold text-slate-950">Optional Health Profile</h2>
-                  <p className="mt-1 text-sm text-slate-600">
-                    These details help doctors understand the patient context. You can leave optional fields blank.
-                  </p>
+                  <h2 className="font-display text-2xl font-semibold text-slate-950"><LocalizedText text="Optional Health Profile" /></h2>
+                  <p className="mt-1 text-sm text-slate-600"> <LocalizedText text="These details help doctors understand the patient context. You can leave optional fields blank." /> </p>
                 </div>
                 {isPatient ? (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="block text-sm font-medium text-slate-700">
-                      Age
-                      <input
+                    <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Age" /> <input
                         type="number"
                         min="0"
                         value={form.age}
@@ -324,53 +321,44 @@ export default function RegisterPage() {
                         className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                       />
                     </label>
-                    <label className="block text-sm font-medium text-slate-700">
-                      Gender
-                      <select
+                    <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Gender" /> <select
                         value={form.gender}
                         onChange={(event) => update({ gender: event.target.value })}
                         className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                       >
-                        <option value="">Select</option>
-                        <option value="Female">Female</option>
-                        <option value="Male">Male</option>
-                        <option value="Other">Other</option>
+                        <option value=""><LocalizedText text="Select" /></option>
+                        <option value="Female"><LocalizedText text="Female" /></option>
+                        <option value="Male"><LocalizedText text="Male" /></option>
+                        <option value="Other"><LocalizedText text="Other" /></option>
                       </select>
                     </label>
-                    <label className="block text-sm font-medium text-slate-700">
-                      Phone
-                      <input
+                    <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Phone" /> <input
                         value={form.phone}
                         onChange={(event) => update({ phone: event.target.value })}
                         className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                         placeholder="+91 98765 12345"
                       />
                     </label>
-                    <label className="block text-sm font-medium text-slate-700">
-                      Blood group
-                      <input
+                    <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Blood group" /> <input
                         value={form.bloodGroup}
                         onChange={(event) => update({ bloodGroup: event.target.value })}
                         className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                         placeholder="O+, A-, B+"
                       />
                     </label>
-                    <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-                      Address
-                      <input
+                    <label className="block text-sm font-medium text-slate-700 sm:col-span-2"> <LocalizedText text="Address" /> <input
                         value={form.address}
                         onChange={(event) => update({ address: event.target.value })}
                         className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                       />
                     </label>
                     <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-sm leading-6 text-slate-600 sm:col-span-2">
-                      Existing conditions, allergies, preferred language, voice preference, and AI consent can be added when
-                      the backend health profile supports them.
+                      You can update your profile and preferred language after creating your account.
                     </div>
                   </div>
                 ) : (
                   <Card className="p-4">
-                    <p className="font-semibold text-slate-950">Ready to continue</p>
+                    <p className="font-semibold text-slate-950"><LocalizedText text="Ready to continue" /></p>
                     <p className="mt-2 text-sm leading-6 text-slate-600">
                       Your {form.role} workspace will open after account creation.
                     </p>
@@ -379,6 +367,8 @@ export default function RegisterPage() {
               </div>
             )}
 
+            {step === 3 && <section className="space-y-3"><h2 className="text-2xl font-semibold"><LocalizedText text="Review your registration" /></h2><dl className="grid gap-3 sm:grid-cols-2">{Object.entries(buildPayload()).filter(([key,v])=>key!=='password' && v!==undefined && v!=='').map(([key,v])=><div key={key}><dt className="text-sm text-slate-500">{key.replace(/([A-Z])/g,' $1')}</dt><dd className="break-words">{String(v)}</dd></div>)}</dl>{isDoctor && <p>Your account starts pending. Complete the certificate submission after signing in; practice services require administrator approval.</p>}</section>}
+            {Object.keys(errors).length>0 && <div role="alert" className="rounded bg-rose-50 p-3">{Object.entries(errors).map(([key,message])=><p key={key}>{key}: {message}</p>)}<Button variant="secondary" onClick={()=>setStep(0)}><LocalizedText text="Correct details" /></Button></div>}
             {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p>}
 
             <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-between">
@@ -390,7 +380,7 @@ export default function RegisterPage() {
                 {step === 0 ? 'Back to login' : 'Back'}
               </Button>
               <Button type="submit" disabled={loading || !canContinue()}>
-                {step === steps.length - 1 ? (loading ? 'Creating account...' : 'Register & Continue') : 'Continue'}
+                {step === steps.length - 1 ? (loading ? 'Creating account...' : 'Create Account') : 'Continue'}
               </Button>
             </div>
           </form>

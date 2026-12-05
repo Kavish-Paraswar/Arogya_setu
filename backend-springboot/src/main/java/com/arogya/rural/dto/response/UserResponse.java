@@ -15,6 +15,7 @@ public class UserResponse {
     private String name;
     private String email;
     private String role;
+    private String preferredLanguage;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Long patientId;

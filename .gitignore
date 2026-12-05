@@ -10,3 +10,16 @@ apache-maven-*-bin.zip
 
 frontend/.env.local
 frontend/.env.*.local
+
+backend-springboot/uploads/
+
+.local-runtime/
+.local-backups/
+.enhance*.py
+.enhancement-baseline.json
+.ui-texts.json
+
+
+.enhance*.cjs
+.enhance*.txt
+.backend-enhancement-test.log

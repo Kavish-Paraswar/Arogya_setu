@@ -83,6 +83,7 @@ public class PrescriptionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
         Doctor doctor = doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
+        ProviderGuard.requireActive(doctor);
 
         if (!record.getPatient().getId().equals(patient.getId()) || !record.getDoctor().getId().equals(doctor.getId())) {
             throw new BadRequestException("Prescription must match the medical record patient and doctor");

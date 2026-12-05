@@ -1,3 +1,4 @@
+import LocalizedText from '../components/LocalizedText';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -80,12 +81,8 @@ export default function LandingPage() {
             <div className="hidden sm:block">
               <LanguageSelector compact />
             </div>
-            <Button as={Link} to="/login" variant="secondary" size="sm">
-              Login
-            </Button>
-            <Button as={Link} to="/register" size="sm" className="hidden sm:inline-flex">
-              Register
-            </Button>
+            <Button as={Link} to="/login" variant="secondary" size="sm"> <LocalizedText text="Login" /> </Button>
+            <Button as={Link} to="/register" size="sm" className="hidden sm:inline-flex"> <LocalizedText text="Register" /> </Button>
           </div>
         </div>
       </header>
@@ -103,12 +100,8 @@ export default function LandingPage() {
               </h1>
               <p className="mt-5 max-w-[31ch] text-base leading-7 text-slate-700 sm:max-w-xl sm:text-lg">{t.heroText}</p>
               <div className="mt-7 flex w-full max-w-[calc(100vw-2rem)] flex-col gap-3 sm:max-w-none sm:flex-row">
-                <Button as={Link} to="/register" size="lg" icon={MapPin}>
-                  Find a Doctor
-                </Button>
-                <Button as={Link} to="/login" variant="secondary" size="lg" icon={Stethoscope}>
-                  Doctor Login
-                </Button>
+                <Button as={Link} to="/register" size="lg" icon={MapPin}> <LocalizedText text="Find a Doctor" /> </Button>
+                <Button as={Link} to="/login" variant="secondary" size="lg" icon={Stethoscope}> <LocalizedText text="Doctor Login" /> </Button>
               </div>
               <div className="mt-8 grid w-full max-w-[calc(100vw-2rem)] gap-3 sm:max-w-none sm:grid-cols-3">
                 {[

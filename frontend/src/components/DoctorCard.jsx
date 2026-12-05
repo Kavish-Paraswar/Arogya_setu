@@ -1,3 +1,5 @@
+import LocalizedText from './LocalizedText';
+import ProviderIdentification from './ProviderIdentification';
 import React from 'react';
 import { CalendarDays, IndianRupee, MapPin, Stethoscope } from 'lucide-react';
 import Button from './Button';
@@ -13,6 +15,7 @@ export default function DoctorCard({ doctor, nextSlot, onSchedule, onBook, actio
         <ProfileAvatar name={name} role="doctor" size="lg" />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-slate-950">{name}</h3>
+          <ProviderIdentification doctor={doctor} />
           <p className="mt-1 flex items-center gap-1 text-sm text-slate-600">
             <Stethoscope size={15} className="text-brand-700" aria-hidden="true" />
             {getSpecializationName(doctor)}
@@ -31,9 +34,7 @@ export default function DoctorCard({ doctor, nextSlot, onSchedule, onBook, actio
         {nextSlot ? (
           <>
             <p className="flex items-center gap-2 text-sm font-semibold text-field-700">
-              <CalendarDays size={16} aria-hidden="true" />
-              Next village visit
-            </p>
+              <CalendarDays size={16} aria-hidden="true" /> <LocalizedText text="Next village visit" /> </p>
             <p className="mt-2 text-sm text-slate-700">{formatDate(nextSlot.availableDate)}</p>
             <p className="text-sm text-slate-700">{formatTimeRange(nextSlot)}</p>
             <p className="mt-1 flex items-center gap-1 text-sm text-slate-600">
@@ -47,9 +48,7 @@ export default function DoctorCard({ doctor, nextSlot, onSchedule, onBook, actio
       </div>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <Button variant="secondary" className="flex-1" onClick={onSchedule}>
-          View Schedule
-        </Button>
+        <Button variant="secondary" className="flex-1" onClick={onSchedule}> <LocalizedText text="View Schedule" /> </Button>
         <Button className="flex-1" onClick={onBook} disabled={!nextSlot}>
           {actionLabel}
         </Button>

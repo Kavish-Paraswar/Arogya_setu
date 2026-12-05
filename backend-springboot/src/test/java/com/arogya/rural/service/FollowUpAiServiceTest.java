@@ -37,6 +37,7 @@ class FollowUpAiServiceTest {
     private AppointmentRepository appointmentRepository;
     private NotificationService notificationService;
     private FollowUpAiService service;
+    private com.arogya.rural.voice.VoiceWorkflow voiceWorkflow;
 
     @BeforeEach
     void setUp() {
@@ -46,13 +47,15 @@ class FollowUpAiServiceTest {
         medicalRecordRepository = mock(MedicalRecordRepository.class);
         appointmentRepository = mock(AppointmentRepository.class);
         notificationService = mock(NotificationService.class);
+        voiceWorkflow=mock(com.arogya.rural.voice.VoiceWorkflow.class);
         service = new FollowUpAiService(
                 followUpClient,
                 patientRepository,
                 doctorRepository,
                 medicalRecordRepository,
                 appointmentRepository,
-                notificationService
+                notificationService,
+                voiceWorkflow
         );
     }
 
@@ -127,6 +130,8 @@ class FollowUpAiServiceTest {
 
     @Test
     void createReminderCreatesPatientNotification() {
+        var task=new com.arogya.rural.voice.FollowUpTask();task.setId(5L);
+        when(voiceWorkflow.createFollowup(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.any())).thenReturn(task);
         Doctor doctor = doctor(7L, 88L);
         Patient patient = patient(12L);
         NotificationResponse expected = new NotificationResponse();
@@ -134,21 +139,21 @@ class FollowUpAiServiceTest {
         when(doctorRepository.findByUserIdWithDetails(88L)).thenReturn(Optional.of(doctor));
         when(patientRepository.findByIdWithUser(12L)).thenReturn(Optional.of(patient));
         when(medicalRecordRepository.existsByDoctorIdAndPatientId(7L, 12L)).thenReturn(true);
-        when(notificationService.createForUser(
+        when(notificationService.createForUserOnce(
                 eq(patient.getUser()),
                 eq("Follow-up reminder"),
                 eq("Follow-up date: " + LocalDate.now().plusDays(7) + ". Your doctor recommended follow-up. Reason: Review recovery"),
-                eq("follow-up")
+                eq("follow-up"), eq("voice-followup:5")
         )).thenReturn(expected);
 
         NotificationResponse response = service.createReminder(doctorPrincipal(), reminderRequest());
 
         assertThat(response).isSameAs(expected);
-        verify(notificationService).createForUser(
+        verify(notificationService).createForUserOnce(
                 eq(patient.getUser()),
                 eq("Follow-up reminder"),
                 eq("Follow-up date: " + LocalDate.now().plusDays(7) + ". Your doctor recommended follow-up. Reason: Review recovery"),
-                eq("follow-up")
+                eq("follow-up"), eq("voice-followup:5")
         );
     }
 
@@ -203,12 +208,20 @@ class FollowUpAiServiceTest {
         return response;
     }
 
+    @Test
+    void pendingDoctorCannotAnalyzePatientFollowUp() {
+        Doctor doctor=doctor(7L,88L);doctor.setVerificationStatus("pending");
+        when(doctorRepository.findByUserIdWithDetails(88L)).thenReturn(Optional.of(doctor));
+        assertThatThrownBy(()->service.analyze(doctorPrincipal(),analyzeRequest("Follow up after 7 days"))).isInstanceOf(AccessDeniedException.class);
+    }
+
     private Doctor doctor(Long doctorId, Long userId) {
         User user = new User("Dr. Asha Iyer", "doctor@example.com", "password", Role.DOCTOR);
         user.setId(userId);
         Doctor doctor = new Doctor();
         doctor.setId(doctorId);
         doctor.setUser(user);
+        doctor.setVerificationStatus("verified");
         return doctor;
     }
 

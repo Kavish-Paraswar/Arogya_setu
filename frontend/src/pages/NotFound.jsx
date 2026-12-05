@@ -1,3 +1,4 @@
+import LocalizedText from '../components/LocalizedText';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../components/Button';
@@ -12,11 +13,9 @@ export default function NotFound() {
           <Brand />
         </div>
         <p className="mt-6 text-sm font-semibold text-brand-700">404</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-slate-950">Page not found</h1>
+        <h1 className="mt-2 font-display text-3xl font-semibold text-slate-950"><LocalizedText text="Page not found" /></h1>
         <p className="mt-2 text-sm leading-6 text-slate-600">The route you opened is not part of the Arogya Rural workspace.</p>
-        <Button as={Link} to="/" className="mt-5">
-          Go home
-        </Button>
+        <Button as={Link} to="/" className="mt-5"> <LocalizedText text="Go home" /> </Button>
       </Card>
     </div>
   );

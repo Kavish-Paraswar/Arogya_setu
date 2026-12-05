@@ -1,6 +1,8 @@
+import LocalizedText from '../components/LocalizedText';
+import { apiError } from '../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Bot, CalendarDays, FileText, MapPin, Pill, Search, Stethoscope } from 'lucide-react';
+import { Bell, Bot, CalendarDays, FileText, MapPin, Pill, Phone, Search, Stethoscope } from 'lucide-react';
 import AiSymptomAssistant from '../components/AiSymptomAssistant';
 import AppointmentCard from '../components/AppointmentCard';
 import Button from '../components/Button';
@@ -77,7 +79,7 @@ export default function PatientDashboard() {
         );
         setDoctorSlots(Object.fromEntries(slotPairs));
       } catch (err) {
-        setError(err.response?.data?.message || 'We could not load your patient workspace.');
+        setError(apiError(err, 'We could not load your patient workspace.'));
       } finally {
         setLoading(false);
       }
@@ -144,9 +146,7 @@ export default function PatientDashboard() {
           <div className="grid gap-0 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="bg-brand-900 p-5 text-white sm:p-6">
               <p className="flex items-center gap-2 text-sm font-semibold text-earth-200">
-                <MapPin size={17} aria-hidden="true" />
-                Upcoming Doctor Visit
-              </p>
+                <MapPin size={17} aria-hidden="true" /> <LocalizedText text="Upcoming Doctor Visit" /> </p>
               {prioritySlot ? (
                 <>
                   <h2 className="mt-4 font-display text-3xl font-semibold">{priorityDoctor?.User?.name || 'Doctor visiting your village'}</h2>
@@ -156,9 +156,7 @@ export default function PatientDashboard() {
                     <p>{formatDate(prioritySlot.availableDate)}</p>
                     <p>{formatTimeRange(prioritySlot)}</p>
                   </div>
-                  <Button as={Link} to="/appointments" variant="warm" className="mt-6">
-                    Book Appointment
-                  </Button>
+                  <Button as={Link} to="/appointments" variant="warm" className="mt-6"> <LocalizedText text="Book Appointment" /> </Button>
                 </>
               ) : (
                 <>
@@ -166,9 +164,7 @@ export default function PatientDashboard() {
                   <p className="mt-3 text-sm leading-6 text-brand-50">
                     Check the village visits page again later or explore doctors and their latest published schedules.
                   </p>
-                  <Button as={Link} to="/doctors" variant="warm" className="mt-6">
-                    Find Doctors
-                  </Button>
+                  <Button as={Link} to="/doctors" variant="warm" className="mt-6"> <LocalizedText text="Find Doctors" /> </Button>
                 </>
               )}
             </div>
@@ -193,7 +189,7 @@ export default function PatientDashboard() {
 
         <SectionCard title="My Upcoming Appointment">
           {loading ? (
-            <p className="text-sm text-slate-600">Loading appointments...</p>
+            <p className="text-sm text-slate-600"><LocalizedText text="Loading appointments..." /></p>
           ) : upcomingAppointments.length > 0 ? (
             <div className="space-y-3">
               {upcomingAppointments.slice(0, 2).map((appointment) => (
@@ -206,9 +202,7 @@ export default function PatientDashboard() {
               title="No appointment booked yet"
               text="Book a doctor visit when an open slot is available for your village."
               action={
-                <Button as={Link} to="/appointments" variant="secondary">
-                  Book appointment
-                </Button>
+                <Button as={Link} to="/appointments" variant="secondary"> <LocalizedText text="Book appointment" /> </Button>
               }
             />
           )}
@@ -221,13 +215,11 @@ export default function PatientDashboard() {
         <SectionCard
           title="Upcoming Village Visits"
           action={
-            <Button as={Link} to="/village-visits" variant="secondary" size="sm">
-              View all
-            </Button>
+            <Button as={Link} to="/village-visits" variant="secondary" size="sm"> <LocalizedText text="View all" /> </Button>
           }
         >
           {scheduleLoading ? (
-            <p className="text-sm text-slate-600">Loading village visits...</p>
+            <p className="text-sm text-slate-600"><LocalizedText text="Loading village visits..." /></p>
           ) : villageSchedules.length > 0 ? (
             <div className="grid gap-3">
               {villageSchedules.slice(0, 3).map((slot) => (
@@ -245,7 +237,7 @@ export default function PatientDashboard() {
 
         <SectionCard title="Find Doctors">
           {loading ? (
-            <p className="text-sm text-slate-600">Loading doctors...</p>
+            <p className="text-sm text-slate-600"><LocalizedText text="Loading doctors..." /></p>
           ) : doctors.length > 0 ? (
             <div className="space-y-3">
               {doctors.slice(0, 2).map((doctor) => (
@@ -274,7 +266,8 @@ export default function PatientDashboard() {
             count: records.reduce((total, record) => total + ((record.Prescriptions || record.prescriptions || []).length), 0)
           },
           { to: '/notifications', icon: Bell, title: 'Notifications', count: notifications.length },
-          { to: '/ai-assistant', icon: Bot, title: 'AI Assistant', count: 'Ready' }
+          { to: '/ai-assistant', icon: Bot, title: 'AI Assistant', count: 'Ready' },
+          { to: '/communications', icon: Phone, title: 'Call Agent', count: 'Request a keypad call' }
         ].map((item) => (
           <Link key={item.to} to={item.to} className="rounded-lg border border-slate-200 bg-white p-4 shadow-card hover:border-brand-200">
             <item.icon size={21} className="text-brand-700" aria-hidden="true" />

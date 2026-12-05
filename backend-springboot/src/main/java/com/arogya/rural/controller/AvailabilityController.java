@@ -37,9 +37,12 @@ public class AvailabilityController {
             @RequestParam(required = false) String state,
             @RequestParam(required = false) String district,
             @RequestParam(required = false) String taluka,
-            @RequestParam(required = false) String village
+            @RequestParam(required = false) String village,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to,
+            @RequestParam(required = false) Long specialization
     ) {
-        return availabilityService.listAvailability(currentUser, doctorId, date, state, district, taluka, village);
+        return availabilityService.listAvailability(currentUser, doctorId, date, state, district, taluka, village, from, to, specialization);
     }
 
     @PostMapping

@@ -1,4 +1,7 @@
-import React from 'react';
+import LocalizedText from './LocalizedText';
+import React, {useEffect,useState} from 'react';
+import api from '../api/client';
+import {navConfig} from './Sidebar';
 import { Bell, LogOut, Menu } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Brand from './Brand';
@@ -8,6 +11,8 @@ import { useAuth } from '../state/AuthContext';
 
 export default function TopBar({ title, subtitle }) {
   const { user, logout } = useAuth();
+  const [menu,setMenu]=useState(false),[unread,setUnread]=useState(0);
+  useEffect(()=>{let active=true;const refresh=()=>api.get('/notifications/unread-count').then(r=>{if(active)setUnread(r.data.unread);}).catch(()=>{});refresh();window.addEventListener('focus',refresh);window.addEventListener('arogya:notifications',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);window.removeEventListener('arogya:notifications',refresh);};},[user?.id]);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
@@ -22,8 +27,8 @@ export default function TopBar({ title, subtitle }) {
             <p className="text-xs font-semibold text-brand-700">
               {greeting}, {user?.name?.split(' ')[0] || 'there'}
             </p>
-            <h1 className="truncate font-display text-xl font-semibold text-slate-950">{title}</h1>
-            {subtitle && <p className="hidden text-sm text-slate-600 sm:block">{subtitle}</p>}
+            <h1 className="truncate font-display text-xl font-semibold text-slate-950"><LocalizedText text={title} /></h1>
+            {subtitle && <p className="hidden text-sm text-slate-600 sm:block"><LocalizedText text={subtitle} /></p>}
           </div>
         </div>
 
@@ -38,7 +43,7 @@ export default function TopBar({ title, subtitle }) {
             className="relative flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <Bell size={18} />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-earth-400" />
+            {unread>0 && <span className="absolute -right-1 -top-1 rounded-full bg-brand-700 px-1.5 text-xs text-white">{unread>99?'99+':unread}</span>}
           </Link>
           <Link to="/profile" className="hidden items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 sm:flex">
             <ProfileAvatar name={user?.name} role={user?.role} size="sm" />
@@ -53,11 +58,12 @@ export default function TopBar({ title, subtitle }) {
           >
             <LogOut size={18} />
           </button>
-          <span className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-slate-600 lg:hidden">
+          <button type="button" aria-label="Open navigation" aria-expanded={menu} aria-controls="mobile-navigation" onClick={()=>setMenu(!menu)} className="flex h-11 w-11 items-center justify-center rounded-md border border-slate-200 text-slate-600 lg:hidden">
             <Menu size={18} />
-          </span>
+          </button>
         </div>
       </div>
+      {menu && <nav id="mobile-navigation" aria-label="Mobile navigation" className="mt-4 grid grid-cols-2 gap-2 border-t pt-3 lg:hidden">{(navConfig[user?.role]||[]).map(item=><Link key={item.to} to={item.to} onClick={()=>setMenu(false)} className="rounded border p-3 text-sm font-semibold"><LocalizedText text={item.label} /></Link>)}<LanguageSelector/><button onClick={logout} className="rounded bg-slate-900 p-3 text-white"><LocalizedText text="Logout" /></button></nav>}
     </header>
   );
 }

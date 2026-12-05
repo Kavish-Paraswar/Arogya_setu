@@ -1,3 +1,4 @@
+import LocalizedText from './LocalizedText';
 import React from 'react';
 import { ClipboardCheck, FileText, Printer, Stethoscope, UserRound } from 'lucide-react';
 import Button from './Button';
@@ -82,20 +83,18 @@ export default function RecordCard({ record }) {
         <div className="flex flex-wrap gap-2">
           {recordPrescriptions.length > 0 && <Badge label={`${recordPrescriptions.length} prescription`} variant="subtle" />}
           {recordPrescriptions.length > 0 && (
-            <Button variant="secondary" size="sm" icon={Printer} onClick={() => printRecordPrescription(record)}>
-              Print
-            </Button>
+            <Button variant="secondary" size="sm" icon={Printer} onClick={() => printRecordPrescription(record)}> <LocalizedText text="Print" /> </Button>
           )}
         </div>
       </div>
 
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <div className="rounded-md bg-slate-50 p-3">
-          <p className="text-sm font-semibold text-slate-900">Diagnosis</p>
+          <p className="text-sm font-semibold text-slate-900"><LocalizedText text="Diagnosis" /></p>
           <p className="mt-1 text-sm leading-6 text-slate-700">{record.diagnosis || 'Not recorded'}</p>
         </div>
         <div className="rounded-md bg-slate-50 p-3">
-          <p className="text-sm font-semibold text-slate-900">Treatment</p>
+          <p className="text-sm font-semibold text-slate-900"><LocalizedText text="Treatment" /></p>
           <p className="mt-1 text-sm leading-6 text-slate-700">{record.treatment || 'Not recorded'}</p>
         </div>
       </div>
@@ -103,9 +102,7 @@ export default function RecordCard({ record }) {
       {record.notes && (
         <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
           <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <FileText size={15} aria-hidden="true" />
-            Doctor notes
-          </p>
+            <FileText size={15} aria-hidden="true" /> <LocalizedText text="Doctor notes" /> </p>
           <p className="mt-1 text-sm leading-6 text-slate-700">{record.notes}</p>
         </div>
       )}
@@ -115,11 +112,11 @@ export default function RecordCard({ record }) {
           {recordPrescriptions.map((prescription) => (
             <div key={prescription.id} className="rounded-md border border-brand-100 bg-brand-50 p-3 text-sm text-slate-700">
               <p>
-                <span className="font-semibold text-slate-900">Medicines: </span>
+                <span className="font-semibold text-slate-900"><LocalizedText text="Medicines:" /> </span>
                 {prescription.medicines}
               </p>
               <p className="mt-1">
-                <span className="font-semibold text-slate-900">Dosage: </span>
+                <span className="font-semibold text-slate-900"><LocalizedText text="Dosage:" /> </span>
                 {prescription.dosageInstructions}
               </p>
             </div>

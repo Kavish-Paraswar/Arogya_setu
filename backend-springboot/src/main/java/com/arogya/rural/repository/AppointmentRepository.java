@@ -11,7 +11,16 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
+public interface AppointmentRepository extends JpaRepository<Appointment, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Appointment> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Appointment a where a.doctor.id=:doctorId and a.appointmentDate=:date and a.appointmentTime=:time and a.status=:status")
+    List<Appointment> lockSlotBookings(Long doctorId, LocalDate date, LocalTime time, AppointmentStatus status);
+    @Query("select a.doctor.id from Appointment a where a.id=:id")
+    java.util.Optional<Long> findDoctorId(Long id);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Appointment a where a.id=:id")
+    java.util.Optional<Appointment> lockById(Long id);
+
 
     @Query("""
             select a from Appointment a

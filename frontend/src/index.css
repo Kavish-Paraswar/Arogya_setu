@@ -49,3 +49,12 @@ textarea:focus-visible {
     linear-gradient(90deg, rgba(18, 90, 77, 0.045) 1px, transparent 1px);
   background-size: 28px 28px;
 }
+
+@media print { body:has(#admin-receipt) * { visibility: hidden; } #admin-receipt, #admin-receipt * { visibility: visible !important; } #admin-receipt { position: absolute; left: 0; top: 0; width: 100%; border: none; } }
+
+/* Shared accessibility and narrow-screen safeguards. */
+:focus-visible { outline: 3px solid #0f766e; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+input,select,textarea { max-width: 100%; }
+dialog { max-height: 90dvh; overflow-y: auto; }
+@media (max-width: 420px) { h1 { overflow-wrap: anywhere; } button { min-height: 44px; } }

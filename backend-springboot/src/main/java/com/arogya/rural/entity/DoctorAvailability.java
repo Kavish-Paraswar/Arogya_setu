@@ -58,4 +58,9 @@ public class DoctorAvailability {
 
     @Column(length = 80)
     private String village;
+    @Column(nullable=false,columnDefinition="varchar(20) default 'available'")
+    private String status = "available";
+    private String cancellationReason;
+    private Long cancelledBy;
+    private java.time.LocalDateTime cancelledAt;
 }

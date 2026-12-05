@@ -12,7 +12,7 @@ Authorization: Bearer <jwt>
 
 ### `POST /auth/register`
 
-Registers a user as `patient`, `doctor`, or `admin`.
+Registers a user as `patient` or `doctor`. Public `admin` registration is forbidden (403).
 
 Patient payload:
 
@@ -45,7 +45,11 @@ Doctor payload:
   "specializationId": 1,
   "qualification": "MBBS, MD",
   "experienceYears": 8,
-  "consultationFee": 1000
+  "consultationFee": 1000,
+  "medicalCouncilName": "DEMO Council",
+  "medicalCouncilRegistrationNumber": "DEMO-NOT-A-LICENCE-001",
+  "registrationState": "Maharashtra",
+  "registrationYear": 2021
 }
 ```
 
@@ -561,3 +565,83 @@ Response includes appointment status counts and doctor counts by specialization.
 - Patients cannot create medical records or prescriptions.
 - Doctors cannot book patient appointments from the patient booking endpoint.
 - Appointment booking and rescheduling require valid doctor availability slots.
+
+
+## Admin Portal APIs
+
+All `/admin/**` routes require an authenticated **active administrator**. Patient/doctor requests return 403;
+unauthenticated requests return 401. IDs are positive database IDs, not Provider IDs.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/admin/dashboard` | Real database summary counts and amounts |
+| GET | `/admin/doctors` | Search/filter/paginate doctors, including pending/rejected/suspended |
+| GET | `/admin/doctors/{id}` | Professional review, documents, reviewer and operational counts |
+| POST | `/admin/doctors/{id}/verify` | Approve; optional `verificationNote`, `verificationSourceUrl` |
+| POST | `/admin/doctors/{id}/reject` | Reject; required nonempty `reason` |
+| POST | `/admin/doctors/{id}/suspend` | Suspend; optional `reason`; preserves appointments |
+| POST | `/admin/doctors/{id}/reactivate` | Reactivate; optional `reason` |
+| GET | `/admin/doctors/{id}/documents/{documentId}` | Private document; `download=true` for attachment |
+| GET | `/admin/patients` | Search/filter/paginate patients |
+| GET | `/admin/patients/{id}` | Account/profile fields and appointment counts |
+| POST | `/admin/patients/{id}/suspend` | Suspend; optional `reason` |
+| POST | `/admin/patients/{id}/reactivate` | Reactivate; optional `reason` |
+| GET | `/admin/appointments` | Operational appointment metadata; no clinical notes |
+| GET | `/admin/schedules` | All historical/upcoming schedules, including suspended doctors |
+| GET | `/admin/invoices` | Filtered consultation invoices |
+| GET | `/admin/invoices/{id}` | Receipt details |
+| PATCH | `/admin/invoices/{id}/status` | `{"paymentStatus":"paid"}`; unpaid/paid/waived accepted |
+| GET | `/admin/reports/summary` | Date-filtered summaries, specialization and village counts |
+| GET | `/admin/audit-logs` | Read-only audit history |
+| GET | `/admin/exports/doctors.csv` | Filtered professional/operational doctor export |
+| GET | `/admin/exports/appointments.csv` | Filtered appointment export |
+| GET | `/admin/exports/billing.csv` | Filtered invoice export |
+
+List response: `{items: [...], page: 1, limit: 20, total: 42, totalPages: 3}`.
+Default page=1, limit=20; maximum limit=100. Zero/negative pagination is rejected.
+All list filters are server-side. Empty results have `items: []`, `total: 0`, `totalPages: 0`.
+
+- Doctors: `q` (name/email/council registration/Provider ID), `specialization` (name),
+  `verificationStatus`, `accountStatus`, `from`, `to` (account creation dates).
+- Patients: `q` (name/email/village/taluka), `accountStatus`, `state`, `district`, `taluka`, `village`.
+- Appointments: `doctorId`, `patientId`, `status`, `date`, `from`, `to`, `state`, `district`, `taluka`, `village`.
+- Schedules: `doctorId`, `date`, `from`, `to`, `state`, `district`, `taluka`, `village`, `period=upcoming|past`.
+- Invoices: `q` (invoice number/Provider ID snapshot), `doctorId`, `patientId`, `paymentStatus`, `date`, `from`, `to`.
+- Audit: `q`, `action`, `adminId`, `targetType`, `from`, `to`.
+
+Date ranges are inclusive calendar dates (`YYYY-MM-DD`). Summary account counts filter by account creation,
+appointment/invoice counts by consultation date, and schedules by visit date. Medical record count is all-time.
+CSV endpoints accept the corresponding list filters and export every matching page.
+
+## Doctor professional verification APIs
+
+All `/doctors/verification/**` routes require an active doctor account; the server resolves ownership from JWT.
+
+| Method | Path | Body / behavior |
+|---|---|---|
+| GET | `/doctors/verification/specializations` | Database specialization options for professional corrections |
+| GET | `/doctors/verification/me` | Own professional submission, documents and status |
+| PATCH | `/doctors/verification/me` | Professional fields; optional `specializationId`; forbidden after approval |
+| POST | `/doctors/verification/documents` | Multipart `file` + `documentType=registration|qualification|other` |
+| GET | `/doctors/verification/documents/{id}` | Owner-only private file; optional `download=true` |
+| DELETE | `/doctors/verification/documents/{id}` | Remove own document before approval |
+| POST | `/doctors/verification/submit` | Validate details/certificate; set pending and submission time |
+
+PATCH accepts `qualification`, `experienceYears`, `consultationFee`, `medicalCouncilName`,
+`medicalCouncilRegistrationNumber`, `registrationState`, optional `registrationYear` and `specializationId`.
+It never accepts verification status, verifier, verified date or Provider ID as editable fields.
+Council/registration duplicates return 409. Missing professional details/certificate return 400.
+Approval/rejection only acts on pending submissions; repeat approval retains the existing Provider ID.
+Documents are PDF/JPG/JPEG/PNG, at most 5 MB, checked against extension, MIME and file signature.
+
+Patient doctor discovery and availability exclude all pending/rejected/suspended doctors. New bookings reject
+unverified/inactive providers. Schedule and clinical writes require verified active providers. Suspended accounts
+receive 403 even with previously issued JWTs. Pending/rejected active doctors may still log in and correct submissions.
+
+Appointment completion creates one invoice with immutable fee/Provider ID snapshots in the completion transaction.
+`DELETE /appointments/{id}` retains history by cancellation and rejects completed visits.
+
+Arogya Rural Provider ID is an internal platform identifier and is not a government medical registration number.
+Doctor authenticity is manually reviewed by an administrator based on submitted professional information and
+documents. The application does not claim automatic government-registry verification unless such an integration
+is explicitly implemented. No registry integration or payment gateway is implemented.
