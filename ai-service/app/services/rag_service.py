@@ -1,4 +1,7 @@
 import logging
+import math
+import re
+from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -12,6 +15,9 @@ from app.services.gemini_rag_service import NOT_AVAILABLE, GeminiRagService, get
 
 
 logger = logging.getLogger(__name__)
+RRF_K = 60
+_TOKEN = re.compile(r"\w+", re.UNICODE)
+_HEADER_PREFIXES = ("Medical Record ID:", "Prescription ID:", "Visit Date:")
 
 
 @dataclass(frozen=True)
@@ -61,15 +67,84 @@ class RagService:
         index.add(chunk_embeddings)
 
         top_k = min(self.settings.rag_top_k, len(chunks))
-        _, indices = index.search(question_embedding, top_k)
-        return [chunks[index] for index in indices[0] if index >= 0]
+        min_score = self.settings.rag_min_score
+        if not self.settings.rag_hybrid and min_score <= 0:
+            # Default path, unchanged: plain dense top-k.
+            _, indices = index.search(question_embedding, top_k)
+            return [chunks[index] for index in indices[0] if index >= 0]
+
+        scores, indices = index.search(question_embedding, len(chunks))
+        dense = [int(i) for score, i in zip(scores[0], indices[0]) if i >= 0 and (min_score <= 0 or score >= min_score)]
+        if not self.settings.rag_hybrid:
+            return [chunks[i] for i in dense[:top_k]]
+
+        # Keyword matches count even if their dense score is below the cutoff: an exact medicine name is strong evidence.
+        keyword = self._keyword_ranking(question, chunks)
+        fused: dict[int, float] = {}
+        for ranking in (dense, keyword):
+            for rank, i in enumerate(ranking):
+                fused[i] = fused.get(i, 0.0) + 1.0 / (RRF_K + rank + 1)
+        ordered = sorted(fused, key=lambda i: (-fused[i], i))
+        return [chunks[i] for i in ordered[:top_k]]
+
+    @staticmethod
+    def _tokens(text: str) -> list[str]:
+        return [token.casefold() for token in _TOKEN.findall(text)]
+
+    def _keyword_ranking(self, question: str, chunks: list[RagChunk]) -> list[int]:
+        """BM25 ranking of chunks for the question; chunks with no matching term are omitted."""
+        documents = [self._tokens(chunk.text) for chunk in chunks]
+        query_terms = set(self._tokens(question))
+        if not query_terms:
+            return []
+        average_length = sum(len(doc) for doc in documents) / len(documents) or 1.0
+        document_frequency = Counter(term for doc in documents for term in set(doc) if term in query_terms)
+        k1, b = 1.5, 0.75
+        scored = []
+        for i, doc in enumerate(documents):
+            counts = Counter(doc)
+            score = 0.0
+            for term in query_terms:
+                frequency = counts.get(term, 0)
+                if not frequency:
+                    continue
+                idf = math.log(1 + (len(documents) - document_frequency[term] + 0.5) / (document_frequency[term] + 0.5))
+                score += idf * frequency * (k1 + 1) / (frequency + k1 * (1 - b + b * len(doc) / average_length))
+            if score > 0:
+                scored.append((score, i))
+        return [i for _, i in sorted(scored, key=lambda item: (-item[0], item[1]))]
 
     def _build_chunks(self, documents: list[RagDocument]) -> list[RagChunk]:
         chunks: list[RagChunk] = []
         for document in documents:
             source = self._source_from_document(document)
             if source:
-                chunks.append(RagChunk(text=document.text, source=source, metadata=document.metadata))
+                for text in self._split(document.text, self.settings.rag_chunk_chars):
+                    chunks.append(RagChunk(text=text, source=source, metadata=document.metadata))
+        return chunks
+
+    @staticmethod
+    def _split(text: str, max_chars: int) -> list[str]:
+        """Split on line boundaries into chunks of about max_chars, overlapping by one line.
+
+        Identifying lines (record id, prescription id, visit date) are repeated at the top of every chunk
+        so each chunk still says which record and date it belongs to. max_chars <= 0 keeps one chunk.
+        """
+        if max_chars <= 0 or len(text) <= max_chars:
+            return [text]
+        lines = text.splitlines()
+        header = [line for index, line in enumerate(lines) if index == 0 or line.startswith(_HEADER_PREFIXES)]
+        body = [line for line in lines if line not in header]
+        header_text = "\n".join(header)
+        chunks: list[str] = []
+        current: list[str] = []
+        for line in body:
+            if current and len(header_text) + sum(len(item) + 1 for item in current) + len(line) > max_chars:
+                chunks.append("\n".join([header_text, *current]))
+                current = current[-1:]
+            current.append(line)
+        if current or not chunks:
+            chunks.append("\n".join([header_text, *current]))
         return chunks
 
     @staticmethod

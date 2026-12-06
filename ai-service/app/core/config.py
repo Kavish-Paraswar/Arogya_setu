@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     # True keeps today's behaviour: only load a locally cached model. Set false on fresh servers so it downloads once.
     rag_embedding_offline: bool = Field(default=True, alias="RAG_EMBEDDING_OFFLINE")
     rag_top_k: int = Field(default=4, alias="RAG_TOP_K", ge=1, le=12)
+    # 0 = one chunk per document (default). >0 splits long documents into chunks of about this many characters.
+    rag_chunk_chars: int = Field(default=0, alias="RAG_CHUNK_CHARS", ge=0, le=6000)
+    # 0 = no cutoff (default). >0 drops dense matches with a lower cosine score.
+    rag_min_score: float = Field(default=0.0, alias="RAG_MIN_SCORE", ge=0.0, le=1.0)
+    # Combine dense and keyword (BM25) ranking with reciprocal rank fusion. Helps exact medicine names.
+    rag_hybrid: bool = Field(default=False, alias="RAG_HYBRID")
     gemini_timeout_seconds: float = Field(default=8.0, alias="GEMINI_TIMEOUT_SECONDS", gt=0, le=60)
     # tesseract (default, local OCR then Gemini text structuring), gemini (Gemini reads the image), auto (gemini, then tesseract).
     prescription_ocr_engine: Literal["tesseract", "gemini", "auto"] = Field(default="tesseract", alias="PRESCRIPTION_OCR_ENGINE")
