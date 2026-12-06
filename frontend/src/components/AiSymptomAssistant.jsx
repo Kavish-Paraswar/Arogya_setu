@@ -2,7 +2,7 @@ import LocalizedText from './LocalizedText';
 import { apiError } from '../utils/apiError';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Bot, IndianRupee, Languages, Mic, Send, ShieldAlert, Sparkles, Square, Stethoscope, Volume2 } from 'lucide-react';
+import { AlertTriangle, Bot, IndianRupee, Languages, Mic, Phone, Send, ShieldAlert, Sparkles, Square, Stethoscope, Volume2 } from 'lucide-react';
 import { analyzeSymptoms, transcribeVoice } from '../api/ai';
 import { useLocale } from '../state/LocaleContext';
 import { useFeatures } from '../state/useFeatures';
@@ -19,6 +19,13 @@ const urgencyStyles = {
   EMERGENCY: 'border-rose-200 bg-rose-50 text-rose-800'
 };
 
+const urgencyLabels = {
+  LOW: 'Low urgency',
+  MEDIUM: 'Medium urgency',
+  HIGH: 'High urgency',
+  EMERGENCY: 'Emergency'
+};
+
 const voiceLanguages = [
   { code: 'en', label: 'English', speech: 'en-US' },
   { code: 'hi', label: 'हिंदी', speech: 'hi-IN' },
@@ -28,6 +35,7 @@ const voiceLanguages = [
 export default function AiSymptomAssistant({ compact = false, doctorLimit, title = 'AI Symptom Assistant' }) {
   const locale = useLocale();
   const features = useFeatures();
+  const t = (text) => (locale?.translate ? locale.translate(text) : text);
   const [symptoms, setSymptoms] = useState('');
   const [language, setLanguage] = useState(() => {
     const current = locale?.language || 'en';
@@ -147,10 +155,10 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
     }
     const speechLanguage = voiceLanguages.find((item) => item.code === language)?.speech || 'en-US';
     const text = [
-      `Recommended specialization: ${assessment.recommendedSpecialization}`,
+      `${t('Recommended specialization:')} ${assessment.recommendedSpecialization}`,
       assessment.reason,
       assessment.recommendation,
-      ...(assessment.warningSigns?.length ? [`Warning signs: ${assessment.warningSigns.join(', ')}`] : [])
+      ...(assessment.warningSigns?.length ? [`${t('Warning signs')}: ${assessment.warningSigns.join(', ')}`] : [])
     ].filter(Boolean).join('. ');
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
@@ -168,7 +176,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
               urgencyStyles[assessment.urgency] || urgencyStyles.MEDIUM
             }`}
           >
-            {assessment.urgency}
+            {t(urgencyLabels[assessment.urgency] || assessment.urgency)}
           </span>
         ) : null
       }
@@ -219,7 +227,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
               </div>
             </div>
             <p className="mt-2 text-sm text-slate-600">
-              {recording ? 'Recording...' : transcribing ? 'Transcribing voice...' : 'Record in English, Hindi, or Marathi, then edit the text before analysis.'}
+              <LocalizedText text={recording ? 'Recording...' : transcribing ? 'Transcribing voice...' : 'Record in English, Hindi, or Marathi, then edit the text before analysis.'} />
             </p>
           </div>
 
@@ -228,21 +236,34 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
               onChange={(event) => setSymptoms(event.target.value)}
               rows={compact ? 4 : 5}
               className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
-              placeholder="Example: skin rash and severe itching for two days"
+              placeholder={t('Example: skin rash and severe itching for two days')}
               disabled={loading || transcribing}
             />
           </label>
 
-          {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p>}
+          {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700"><LocalizedText text={error} /></p>}
 
           <Button type="submit" icon={loading ? Sparkles : Send} disabled={loading} className={compact ? 'w-full sm:w-auto' : ''}>
-            {loading ? 'Analyzing...' : 'Analyze Symptoms'}
+            <LocalizedText text={loading ? 'Analyzing...' : 'Analyze Symptoms'} />
           </Button>
         </form>
 
         <div className="space-y-4">
           {assessment ? (
             <>
+              {assessment.urgency === 'EMERGENCY' && (
+                <div role="alert" className="rounded-lg border-2 border-rose-300 bg-rose-50 p-4 text-rose-900">
+                  <p className="flex items-center gap-2 text-base font-bold">
+                    <AlertTriangle size={20} aria-hidden="true" /> <LocalizedText text="This may be an emergency" />
+                  </p>
+                  <p className="mt-1 text-sm leading-6">
+                    <LocalizedText text="Call 108 for an ambulance now, or go to the nearest hospital. Do not wait for an appointment." />
+                  </p>
+                  <a href="tel:108" className="mt-3 inline-flex h-11 items-center gap-2 rounded-md bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800">
+                    <Phone size={16} aria-hidden="true" /> <LocalizedText text="Call 108" />
+                  </a>
+                </div>
+              )}
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <p className="flex items-center gap-2 text-sm font-semibold text-brand-700">
@@ -251,7 +272,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
                 </div>
                 <div className="mt-3 grid gap-3 text-sm text-slate-700">
                   <p>
-                    <span className="font-semibold text-slate-950">Recommended specialization: </span>
+                    <span className="font-semibold text-slate-950"><LocalizedText text="Recommended specialization:" /> </span>
                     {assessment.recommendedSpecialization}
                   </p>
                   <p>
@@ -259,7 +280,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
                     {assessment.reason}
                   </p>
                   <p>
-                    <span className="font-semibold text-slate-950">Next step: </span>
+                    <span className="font-semibold text-slate-950"><LocalizedText text="Next step:" /> </span>
                     {assessment.recommendation}
                   </p>
                 </div>
@@ -277,13 +298,13 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-sm text-slate-600">No specific warning signs were returned.</p>
+                  <p className="mt-2 text-sm text-slate-600"><LocalizedText text="No specific warning signs were returned." /></p>
                 )}
               </div>
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-slate-950">Matching doctors</p>
+                  <p className="text-sm font-semibold text-slate-950"><LocalizedText text="Matching doctors" /></p>
                   {doctorLimit && doctors.length > doctorLimit && (
                     <Button as={Link} to="/doctors" variant="secondary" size="sm"> <LocalizedText text="View all" /> </Button>
                   )}
@@ -326,10 +347,10 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
             <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
                 <Sparkles size={17} className="text-brand-700" aria-hidden="true" />
-                Awaiting symptoms
+                <LocalizedText text="Awaiting symptoms" />
               </p>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                The recommendation will use only the doctor specializations currently stored in Arogya Rural.
+                <LocalizedText text="The recommendation will use only the doctor specializations currently stored in Arogya Rural." />
               </p>
             </div>
           )}

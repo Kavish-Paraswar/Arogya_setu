@@ -1146,6 +1146,118 @@ export const messages = {
   "A reminder only. You can still save the visit.": {
     "hi": "केवल एक याद दिलाना है। आप फिर भी विज़िट सहेज सकते हैं।",
     "mr": "फक्त एक आठवण. तुम्ही तरीही भेट जतन करू शकता."
+  },
+  "This may be an emergency": {
+    "hi": "यह आपातकाल हो सकता है",
+    "mr": "ही आपत्कालीन स्थिती असू शकते"
+  },
+  "Call 108 for an ambulance now, or go to the nearest hospital. Do not wait for an appointment.": {
+    "hi": "अभी एम्बुलेंस के लिए 108 पर कॉल करें या नज़दीकी अस्पताल जाएँ। अपॉइंटमेंट का इंतज़ार न करें।",
+    "mr": "आत्ता रुग्णवाहिकेसाठी 108 वर कॉल करा किंवा जवळच्या रुग्णालयात जा. अपॉइंटमेंटची वाट पाहू नका."
+  },
+  "Call 108": {
+    "hi": "108 पर कॉल करें",
+    "mr": "108 वर कॉल करा"
+  },
+  "Low urgency": {
+    "hi": "कम गंभीर",
+    "mr": "कमी तातडी"
+  },
+  "Medium urgency": {
+    "hi": "मध्यम गंभीर",
+    "mr": "मध्यम तातडी"
+  },
+  "High urgency": {
+    "hi": "अधिक गंभीर",
+    "mr": "जास्त तातडी"
+  },
+  "Emergency": {
+    "hi": "आपातकाल",
+    "mr": "आपत्कालीन"
+  },
+  "Recommended specialization:": {
+    "hi": "सुझाई गई विशेषज्ञता:",
+    "mr": "सुचवलेली विशेषता:"
+  },
+  "Next step:": {
+    "hi": "अगला कदम:",
+    "mr": "पुढील पाऊल:"
+  },
+  "No specific warning signs were returned.": {
+    "hi": "कोई विशेष चेतावनी संकेत नहीं मिले।",
+    "mr": "कोणतीही विशिष्ट धोक्याची लक्षणे मिळाली नाहीत."
+  },
+  "Matching doctors": {
+    "hi": "मिलते-जुलते डॉक्टर",
+    "mr": "जुळणारे डॉक्टर"
+  },
+  "Awaiting symptoms": {
+    "hi": "लक्षणों की प्रतीक्षा",
+    "mr": "लक्षणांची प्रतीक्षा"
+  },
+  "The recommendation will use only the doctor specializations currently stored in Arogya Rural.": {
+    "hi": "सुझाव केवल Arogya Rural में अभी उपलब्ध डॉक्टर विशेषज्ञताओं का उपयोग करेगा।",
+    "mr": "शिफारस फक्त Arogya Rural मध्ये सध्या असलेल्या डॉक्टर विशेषतांचा वापर करेल."
+  },
+  "Recording...": {
+    "hi": "रिकॉर्ड हो रहा है...",
+    "mr": "रेकॉर्डिंग सुरू आहे..."
+  },
+  "Transcribing voice...": {
+    "hi": "आवाज़ को लिखा जा रहा है...",
+    "mr": "आवाज लिहून घेतला जात आहे..."
+  },
+  "Record in English, Hindi, or Marathi, then edit the text before analysis.": {
+    "hi": "अंग्रेज़ी, हिंदी या मराठी में रिकॉर्ड करें, फिर विश्लेषण से पहले टेक्स्ट सुधारें।",
+    "mr": "इंग्रजी, हिंदी किंवा मराठीत रेकॉर्ड करा, नंतर विश्लेषणापूर्वी मजकूर दुरुस्त करा."
+  },
+  "Example: skin rash and severe itching for two days": {
+    "hi": "उदाहरण: दो दिन से त्वचा पर दाने और तेज़ खुजली",
+    "mr": "उदाहरण: दोन दिवसांपासून त्वचेवर पुरळ आणि तीव्र खाज"
+  },
+  "Analyzing...": {
+    "hi": "विश्लेषण हो रहा है...",
+    "mr": "विश्लेषण सुरू आहे..."
+  },
+  "Analyze Symptoms": {
+    "hi": "लक्षणों का विश्लेषण करें",
+    "mr": "लक्षणांचे विश्लेषण करा"
+  },
+  "Describe your symptoms in at least 5 characters.": {
+    "hi": "अपने लक्षण कम से कम 5 अक्षरों में बताएँ।",
+    "mr": "तुमची लक्षणे किमान 5 अक्षरांत सांगा."
+  },
+  "AI symptom assistant is temporarily unavailable.": {
+    "hi": "AI लक्षण सहायक अभी उपलब्ध नहीं है।",
+    "mr": "AI लक्षण सहाय्यक सध्या उपलब्ध नाही."
+  },
+  "Voice recording is not supported in this browser. Please type symptoms manually.": {
+    "hi": "इस ब्राउज़र में वॉइस रिकॉर्डिंग समर्थित नहीं है। कृपया लक्षण टाइप करें।",
+    "mr": "या ब्राउझरमध्ये आवाज रेकॉर्डिंग चालत नाही. कृपया लक्षणे टाइप करा."
+  },
+  "Microphone access failed. Please allow microphone access or type symptoms manually.": {
+    "hi": "माइक्रोफ़ोन नहीं खुल सका। अनुमति दें या लक्षण टाइप करें।",
+    "mr": "मायक्रोफोन उघडता आला नाही. परवानगी द्या किंवा लक्षणे टाइप करा."
+  },
+  "No voice recording was captured.": {
+    "hi": "कोई आवाज़ रिकॉर्ड नहीं हुई।",
+    "mr": "कोणताही आवाज रेकॉर्ड झाला नाही."
+  },
+  "Voice transcription is temporarily unavailable. Please type symptoms manually.": {
+    "hi": "आवाज़ से टेक्स्ट अभी उपलब्ध नहीं है। कृपया लक्षण टाइप करें।",
+    "mr": "आवाजातून मजकूर सध्या उपलब्ध नाही. कृपया लक्षणे टाइप करा."
+  },
+  "Read aloud is not supported in this browser.": {
+    "hi": "इस ब्राउज़र में पढ़कर सुनाना समर्थित नहीं है।",
+    "mr": "या ब्राउझरमध्ये मोठ्याने वाचणे चालत नाही."
+  },
+  "No matching doctors found": {
+    "hi": "कोई मिलते-जुलते डॉक्टर नहीं मिले",
+    "mr": "जुळणारे डॉक्टर सापडले नाहीत"
+  },
+  "The specialization exists, but no doctors are registered for it yet.": {
+    "hi": "यह विशेषज्ञता मौजूद है, पर अभी इसके लिए कोई डॉक्टर पंजीकृत नहीं है।",
+    "mr": "ही विशेषता आहे, पण अद्याप त्यासाठी कोणतेही डॉक्टर नोंदणीकृत नाहीत."
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }
