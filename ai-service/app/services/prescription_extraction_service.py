@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from functools import lru_cache
@@ -24,15 +25,18 @@ class PrescriptionExtractionService:
         self.ensure_configured()
 
         try:
-            interaction = await self.client.aio.interactions.create(
-                model=self.settings.gemini_model,
-                input=self._build_prompt(raw_text),
-                system_instruction=PRESCRIPTION_OCR_SYSTEM_PROMPT,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": PRESCRIPTION_OCR_RESPONSE_SCHEMA,
-                },
+            interaction = await asyncio.wait_for(
+                self.client.aio.interactions.create(
+                    model=self.settings.gemini_model,
+                    input=self._build_prompt(raw_text),
+                    system_instruction=PRESCRIPTION_OCR_SYSTEM_PROMPT,
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": PRESCRIPTION_OCR_RESPONSE_SCHEMA,
+                    },
+                ),
+                timeout=self.settings.gemini_timeout_seconds,
             )
             output_text = getattr(interaction, "output_text", None)
             if not output_text:
@@ -44,11 +48,18 @@ class PrescriptionExtractionService:
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="AI prescription extractor returned an invalid draft.",
             ) from exception
-        except errors.APIError as exception:
-            logger.exception("Gemini prescription OCR API error %s: %s", exception.code, exception.message)
+        except asyncio.TimeoutError as exception:
+            logger.warning("Gemini prescription OCR timed out after %s seconds", self.settings.gemini_timeout_seconds)
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Gemini API error {exception.code}: {exception.message}",
+                detail="AI prescription extractor is temporarily unavailable.",
+            ) from exception
+        except errors.APIError as exception:
+            # Provider error text stays in server logs only; callers get a generic message.
+            logger.warning("Gemini prescription OCR API error %s: %s", exception.code, exception.message)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="AI prescription extractor is temporarily unavailable.",
             ) from exception
         except Exception as exception:
             logger.exception("Gemini prescription extraction failed")
