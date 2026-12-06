@@ -1,13 +1,11 @@
-import asyncio
 import json
 import logging
 from functools import lru_cache
 
 from google import genai
-from google.genai import errors
-from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
+from app.services.gemini_client import GeminiUnavailable, generate_json, log_unavailable, shared_client
 from app.prompts.rag_prompt import RAG_SYSTEM_PROMPT
 from app.schemas.rag import RAG_RESPONSE_SCHEMA, RagQueryResponse, RagSource
 
@@ -27,34 +25,18 @@ class GeminiRagService:
             return self._fallback_response(retrieved_context)
 
         try:
-            interaction = await asyncio.wait_for(
-                self.client.aio.interactions.create(
-                    model=self.settings.gemini_model,
-                    input=self._build_prompt(question, retrieved_context),
-                    system_instruction=RAG_SYSTEM_PROMPT,
-                    response_format={
-                        "type": "text",
-                        "mime_type": "application/json",
-                        "schema": RAG_RESPONSE_SCHEMA,
-                    },
-                ),
+            return await generate_json(
+                self.client,
+                model=self.settings.gemini_model,
+                system=RAG_SYSTEM_PROMPT,
+                input=self._build_prompt(question, retrieved_context),
+                schema=RAG_RESPONSE_SCHEMA,
+                model_cls=RagQueryResponse,
                 timeout=self.settings.gemini_timeout_seconds,
+                label="RAG",
             )
-            output_text = getattr(interaction, "output_text", None)
-            if not output_text:
-                raise ValueError("Gemini returned an empty RAG response.")
-            return RagQueryResponse.model_validate_json(output_text)
-        except (ValidationError, ValueError) as exception:
-            logger.warning("Gemini RAG returned invalid structured output: %s", exception)
-            return self._fallback_response(retrieved_context)
-        except asyncio.TimeoutError:
-            logger.warning("Gemini RAG timed out after %s seconds", self.settings.gemini_timeout_seconds)
-            return self._fallback_response(retrieved_context)
-        except errors.APIError as exception:
-            logger.warning("Gemini RAG API error %s: %s", exception.code, exception.message)
-            return self._fallback_response(retrieved_context)
-        except Exception as exception:
-            logger.warning("Gemini RAG request failed; using medical-record excerpt fallback: %s", exception)
+        except GeminiUnavailable as failure:
+            log_unavailable("RAG", failure, "using medical-record excerpt fallback")
             return self._fallback_response(retrieved_context)
 
     def ensure_configured(self) -> None:
@@ -101,7 +83,7 @@ class GeminiRagService:
     @property
     def client(self) -> genai.Client:
         if self._client is None:
-            self._client = genai.Client(api_key=self.settings.gemini_api_key)
+            self._client = shared_client(self.settings.gemini_api_key)
         return self._client
 
 
