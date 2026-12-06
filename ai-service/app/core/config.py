@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     voice_model: str = Field(default="base", alias="VOICE_MODEL")
     voice_device: str = Field(default="cpu", alias="VOICE_DEVICE")
     voice_compute_type: str = Field(default="int8", alias="VOICE_COMPUTE_TYPE")
+    # Prime Whisper with common symptom words in the chosen language. Off by default.
+    voice_initial_prompt_enabled: bool = Field(default=False, alias="VOICE_INITIAL_PROMPT_ENABLED")
     # Shared secret the Spring backend sends in X-AI-Service-Key. Empty keeps the service open (local development).
     ai_service_shared_secret: str = Field(default="", alias="AI_SERVICE_SHARED_SECRET")
     ai_service_expose_docs: bool = Field(default=True, alias="AI_SERVICE_EXPOSE_DOCS")

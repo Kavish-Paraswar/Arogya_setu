@@ -56,3 +56,21 @@ def test_successful_transcription_unchanged():
     result = asyncio.run(make_service(Working()).transcribe(upload(), None))
     assert result.text == "mujhe bukhar hai"
     assert result.language == "hi"
+
+
+def test_initial_prompt_only_sent_when_enabled():
+    captured = []
+
+    class Recording:
+        def transcribe(self, path, **options):
+            captured.append(options)
+            return iter([Segment(text="bukhar")]), SimpleNamespace(language="hi")
+
+    asyncio.run(make_service(Recording()).transcribe(upload(), "hi"))
+    assert "initial_prompt" not in captured[-1]
+    assert captured[-1] == {"language": "hi", "beam_size": 1, "vad_filter": True}
+
+    enabled = VoiceTranscriptionService(Settings(_env_file=None, VOICE_INITIAL_PROMPT_ENABLED=True))
+    enabled._model = Recording()
+    asyncio.run(enabled.transcribe(upload(), "hi"))
+    assert "बुखार" in captured[-1]["initial_prompt"]

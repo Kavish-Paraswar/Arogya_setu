@@ -15,6 +15,13 @@ logger = logging.getLogger(__name__)
 
 MAX_AUDIO_BYTES = 15 * 1024 * 1024
 SUPPORTED_LANGUAGES = {"en", "hi", "mr"}
+# Short domain vocabulary passed as Whisper's initial_prompt when VOICE_INITIAL_PROMPT_ENABLED is true.
+SYMPTOM_VOCABULARY = {
+    "en": "Patient symptoms: fever, cough, headache, stomach pain, vomiting, diarrhoea, chest pain, breathlessness, rash, dizziness.",
+    "hi": "मरीज़ के लक्षण: बुखार, खांसी, सिरदर्द, पेट दर्द, उल्टी, दस्त, सीने में दर्द, सांस फूलना, चकत्ते, चक्कर।",
+    "mr": "रुग्णाची लक्षणे: ताप, खोकला, डोकेदुखी, पोटदुखी, उलटी, जुलाब, छातीत दुखणे, धाप लागणे, पुरळ, चक्कर.",
+}
+
 SUPPORTED_AUDIO_TYPES = {
     "audio/webm",
     "video/webm",
@@ -87,15 +94,21 @@ class VoiceTranscriptionService:
         return VoiceTranscriptionResponse(text=cleaned_text, language=detected_language)
 
     def _run_transcription(self, temp_path: str, language: str | None):
-        segments, info = self.model.transcribe(
-            temp_path,
-            language=language,
-            beam_size=1,
-            vad_filter=True,
-        )
+        options = {"language": language, "beam_size": 1, "vad_filter": True}
+        prompt = self._initial_prompt(language)
+        if prompt:
+            options["initial_prompt"] = prompt
+        segments, info = self.model.transcribe(temp_path, **options)
         # segments is lazy: the actual decoding happens while it is consumed here.
         text = " ".join(segment.text.strip() for segment in segments if segment.text.strip())
         return text, info
+
+    def _initial_prompt(self, language: str | None) -> str | None:
+        if not self.settings.voice_initial_prompt_enabled:
+            return None
+        if language:
+            return SYMPTOM_VOCABULARY.get(language)
+        return " ".join(SYMPTOM_VOCABULARY.values())
 
     @property
     def model(self):
