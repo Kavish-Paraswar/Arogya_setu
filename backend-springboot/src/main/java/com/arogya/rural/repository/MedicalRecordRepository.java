@@ -42,4 +42,10 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, Lo
     Optional<MedicalRecord> findByIdWithDetails(Long id);
 
     boolean existsByDoctorIdAndPatientId(Long doctorId, Long patientId);
+
+    long countByVisitDateBetween(java.time.LocalDate from, java.time.LocalDate to);
+
+    long countByVisitDateGreaterThanEqual(java.time.LocalDate from);
+
+    long countByVisitDateLessThanEqual(java.time.LocalDate to);
 }

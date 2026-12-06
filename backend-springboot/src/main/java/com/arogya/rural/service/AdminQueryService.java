@@ -110,6 +110,7 @@ public class AdminQueryService {
         for(String status:List.of("booked","completed","cancelled")) result.put(status+"Appointments",count("appointments",plus(f,"status",status)));
         result.put("upcomingSchedules",count("schedules",plus(f,"period","upcoming")));
         result.put("totalMedicalRecords",em.createQuery("select count(r) from MedicalRecord r",Long.class).getSingleResult());
+        result.put("medicalRecordsInRange",medicalRecordsInRange(parseDate(f.get("from")),parseDate(f.get("to"))));
         result.put("billsGenerated",count("invoices",f));
         for(String status:List.of("paid","unpaid","waived")) {
             Map<String,String> filter=plus(f,"paymentStatus",status); result.put(status+"Bills",count("invoices",filter));
@@ -130,8 +131,18 @@ public class AdminQueryService {
         result.put("cancellationRate",total==0?null:100.0*cancelled/total);
         result.put("rateDenominator",total);
         result.put("pendingOverSevenDays",em.createQuery("select count(d) from Doctor d where d.verificationStatus='pending' and d.verificationSubmittedAt<:cutoff",Long.class).setParameter("cutoff",LocalDateTime.now().minusDays(7)).getSingleResult());
-        result.put("metricNotes","Rates use all booked/completed/cancelled appointments in the selected consultation-date range. Pending-over-seven-days is current, submitted queue age; medical record count is all-time.");
+        result.put("metricNotes","Rates use all booked/completed/cancelled appointments in the selected consultation-date range. Pending-over-seven-days is current, submitted queue age; total medical record count is all-time; medical records in range use visit dates.");
         return result;
+    }
+    private Long medicalRecordsInRange(LocalDate from,LocalDate to) {
+        if(from==null && to==null) return null;
+        StringBuilder jpql=new StringBuilder("select count(r) from MedicalRecord r where 1=1");
+        if(from!=null) jpql.append(" and r.visitDate>=:from");
+        if(to!=null) jpql.append(" and r.visitDate<=:to");
+        var query=em.createQuery(jpql.toString(),Long.class);
+        if(from!=null) query.setParameter("from",from);
+        if(to!=null) query.setParameter("to",to);
+        return query.getSingleResult();
     }
     private Map<String,String> plus(Map<String,String> f,String key,String value) { Map<String,String> copy=new HashMap<>(f); copy.put(key,value); return copy; }
 }

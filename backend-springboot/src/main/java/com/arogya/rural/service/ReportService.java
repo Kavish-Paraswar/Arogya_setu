@@ -38,10 +38,12 @@ public class ReportService {
                 .map(this::toSpecializationReport)
                 .toList();
 
+        // totalRecords stays all-time for existing clients; the ranged count is a separate, optional field.
         return new ReportSummaryResponse(
                 appointmentCounts,
                 medicalRecordRepository.count(),
-                bySpecialization
+                bySpecialization,
+                countMedicalRecordsInRange(from, to)
         );
     }
 
@@ -49,7 +51,26 @@ public class ReportService {
         if (from != null && to != null) {
             return appointmentRepository.countByStatusAndAppointmentDateBetween(status, from, to);
         }
+        if (from != null) {
+            return appointmentRepository.countByStatusAndAppointmentDateGreaterThanEqual(status, from);
+        }
+        if (to != null) {
+            return appointmentRepository.countByStatusAndAppointmentDateLessThanEqual(status, to);
+        }
         return appointmentRepository.countByStatus(status);
+    }
+
+    private Long countMedicalRecordsInRange(LocalDate from, LocalDate to) {
+        if (from != null && to != null) {
+            return medicalRecordRepository.countByVisitDateBetween(from, to);
+        }
+        if (from != null) {
+            return medicalRecordRepository.countByVisitDateGreaterThanEqual(from);
+        }
+        if (to != null) {
+            return medicalRecordRepository.countByVisitDateLessThanEqual(to);
+        }
+        return null;
     }
 
     private SpecializationReportResponse toSpecializationReport(Specialization specialization) {

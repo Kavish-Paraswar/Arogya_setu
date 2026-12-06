@@ -79,5 +79,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
 
     long countByStatusAndAppointmentDateBetween(AppointmentStatus status, LocalDate from, LocalDate to);
 
+    long countByStatusAndAppointmentDateGreaterThanEqual(AppointmentStatus status, LocalDate from);
+
+    long countByStatusAndAppointmentDateLessThanEqual(AppointmentStatus status, LocalDate to);
+
     boolean existsByDoctorIdAndPatientId(Long doctorId, Long patientId);
 }

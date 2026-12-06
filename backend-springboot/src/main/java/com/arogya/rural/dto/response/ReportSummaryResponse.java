@@ -17,4 +17,10 @@ public class ReportSummaryResponse {
     private Map<String, Long> appointments;
     private long totalRecords;
     private List<SpecializationReportResponse> bySpecialization;
+    /** Medical records whose visit date is in the requested range; null when no range was given. */
+    private Long medicalRecordsInRange;
+
+    public ReportSummaryResponse(Map<String, Long> appointments, long totalRecords, List<SpecializationReportResponse> bySpecialization) {
+        this(appointments, totalRecords, bySpecialization, null);
+    }
 }
