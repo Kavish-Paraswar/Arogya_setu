@@ -2,22 +2,37 @@ import LocalizedText from './LocalizedText';
 import React from 'react';
 import clsx from 'clsx';
 
+// Every variant key is kept; colours now come from the semantic tokens.
 const colors = {
-  verified: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100',
-  active: 'bg-green-50 text-green-700',
-  rejected: 'bg-rose-50 text-rose-700',
-  suspended: 'bg-red-100 text-red-900',
-  paid: 'bg-green-50 text-green-700',
-  unpaid: 'bg-amber-50 text-amber-700',
-  waived: 'bg-slate-100 text-slate-700',
-  booked: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100',
-  completed: 'bg-blue-50 text-blue-700 ring-1 ring-blue-100',
-  cancelled: 'bg-rose-50 text-rose-700 ring-1 ring-rose-100',
-  pending: 'bg-amber-50 text-amber-700 ring-1 ring-amber-100',
-  warm: 'bg-earth-50 text-earth-600 ring-1 ring-earth-100',
-  subtle: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'
+  verified: 'bg-success-50 text-success-700 ring-success-600/20',
+  active: 'bg-success-50 text-success-700 ring-success-600/20',
+  rejected: 'bg-danger-50 text-danger-700 ring-danger-600/20',
+  suspended: 'bg-danger-50 text-danger-700 ring-danger-600/30',
+  paid: 'bg-success-50 text-success-700 ring-success-600/20',
+  unpaid: 'bg-warning-50 text-warning-700 ring-warning-600/25',
+  waived: 'bg-paper-sunken text-slate-700 ring-slate-300/60',
+  booked: 'bg-brand-50 text-brand-800 ring-brand-600/20',
+  completed: 'bg-info-50 text-info-700 ring-info-600/20',
+  cancelled: 'bg-danger-50 text-danger-700 ring-danger-600/20',
+  pending: 'bg-warning-50 text-warning-700 ring-warning-600/25',
+  warm: 'bg-earth-50 text-earth-700 ring-earth-600/20',
+  subtle: 'bg-paper-sunken text-slate-700 ring-slate-300/60'
 };
 
-export default function Badge({ label, variant = 'booked' }) {
-  return <span className={clsx('rounded-md px-2.5 py-1 text-xs font-semibold', colors[variant] || colors.subtle)}><LocalizedText text={label} /></span>;
+const dots = {
+  verified: 'bg-success-600', active: 'bg-success-600', paid: 'bg-success-600',
+  rejected: 'bg-danger-600', suspended: 'bg-danger-600', cancelled: 'bg-danger-600',
+  unpaid: 'bg-warning-600', pending: 'bg-warning-600',
+  booked: 'bg-brand-600', completed: 'bg-info-600', warm: 'bg-earth-500',
+  waived: 'bg-slate-400', subtle: 'bg-slate-400'
+};
+
+export default function Badge({ label, variant = 'booked', dot = true }) {
+  const key = colors[variant] ? variant : 'subtle';
+  return (
+    <span className={clsx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset', colors[key])}>
+      {dot && <span className={clsx('h-1.5 w-1.5 rounded-full', dots[key])} aria-hidden="true" />}
+      <LocalizedText text={label} />
+    </span>
+  );
 }

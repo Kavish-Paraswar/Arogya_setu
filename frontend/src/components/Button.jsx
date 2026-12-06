@@ -2,12 +2,13 @@ import React from 'react';
 import clsx from 'clsx';
 
 const variants = {
-  primary: 'border-brand-700 bg-brand-700 text-white hover:bg-brand-800',
-  secondary: 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50',
-  warm: 'border-earth-400 bg-earth-400 text-slate-950 hover:bg-earth-500',
+  primary: 'border-brand-700 bg-brand-700 text-white hover:border-brand-800 hover:bg-brand-800 active:bg-brand-900',
+  secondary: 'border-line bg-white text-slate-800 hover:border-line-strong hover:bg-paper active:bg-paper-sunken',
+  warm: 'border-earth-400 bg-earth-400 text-slate-950 hover:border-earth-500 hover:bg-earth-500',
   subtle: 'border-brand-100 bg-brand-50 text-brand-800 hover:bg-brand-100',
-  danger: 'border-rose-100 bg-rose-50 text-rose-700 hover:bg-rose-100',
-  dark: 'border-slate-900 bg-slate-900 text-white hover:bg-slate-800'
+  danger: 'border-danger-50 bg-danger-50 text-danger-700 hover:border-red-200 hover:bg-red-100',
+  dark: 'border-slate-900 bg-slate-900 text-white hover:bg-slate-800',
+  ghost: 'border-transparent bg-transparent text-slate-700 hover:bg-paper-sunken'
 };
 
 const sizes = {
@@ -16,6 +17,19 @@ const sizes = {
   lg: 'h-12 px-5 text-base'
 };
 
+function Spinner() {
+  return (
+    <span
+      className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent opacity-80"
+      aria-hidden="true"
+    />
+  );
+}
+
+/**
+ * Shared button. `loading` shows a spinner and sets aria-busy while keeping the label (and so the accessible name).
+ * A loading button is also disabled, so a second click cannot submit twice.
+ */
 export default function Button({
   as: Component = 'button',
   variant = 'primary',
@@ -24,20 +38,27 @@ export default function Button({
   children,
   icon: Icon,
   type = 'button',
+  loading = false,
+  disabled,
   ...props
 }) {
+  const isButton = Component === 'button';
   return (
     <Component
-      type={Component === 'button' ? type : undefined}
+      type={isButton ? type : undefined}
+      disabled={isButton ? disabled || loading : disabled}
+      aria-busy={loading || undefined}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-md border font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-60',
-        variants[variant],
-        sizes[size],
+        'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md border font-semibold',
+        'transition duration-150 ease-out active:scale-[0.98]',
+        'disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100',
+        variants[variant] || variants.primary,
+        sizes[size] || sizes.md,
         className
       )}
       {...props}
     >
-      {Icon && <Icon size={18} aria-hidden="true" />}
+      {loading ? <Spinner /> : Icon && <Icon size={17} strokeWidth={1.9} aria-hidden="true" />}
       {children}
     </Component>
   );
