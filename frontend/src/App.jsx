@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
-import { ShellSkeleton } from './components/LoadingState';
+import ShellSkeleton from './components/ShellSkeleton';
 import { useAuth } from './state/AuthContext';
 const ReceiptsPage = lazy(() => import('./pages/ReceiptsPage'));
 const CommunicationPage = lazy(() => import('./pages/CommunicationPage'));
