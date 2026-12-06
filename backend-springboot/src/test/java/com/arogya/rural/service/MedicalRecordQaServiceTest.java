@@ -73,7 +73,7 @@ class MedicalRecordQaServiceTest {
         when(patientRepository.findByIdWithUser(12L)).thenReturn(Optional.of(patient));
         when(medicalRecordRepository.existsByDoctorIdAndPatientId(7L, 12L)).thenReturn(true);
         when(medicalRecordRepository.search(12L, 7L, null, null)).thenReturn(List.of(record));
-        when(prescriptionRepository.findByMedicalRecordId(21L)).thenReturn(List.of(prescription));
+        when(prescriptionRepository.findByMedicalRecordIdIn(List.of(21L))).thenReturn(List.of(prescription));
         when(ragClient.ask(eq(12L), eq("What medicines were prescribed recently?"), anyList())).thenReturn(expected);
 
         MedicalRecordQaResponse response = service.ask(doctorPrincipal(), 12L, request(" What medicines were prescribed recently? "));
@@ -91,6 +91,12 @@ class MedicalRecordQaServiceTest {
                 .containsEntry("medicalRecordId", 21L)
                 .containsEntry("prescriptionId", 14L)
                 .containsEntry("recordType", "PRESCRIPTION");
+        String patientName = patient.getUser().getName();
+        String doctorName = doctor.getUser().getName();
+        assertThat(documentsCaptor.getValue()).allSatisfy(document -> assertThat(document.text())
+                .doesNotContain("Patient:", "Doctor:", patientName, doctorName));
+        verify(prescriptionRepository).findByMedicalRecordIdIn(List.of(21L));
+        verify(prescriptionRepository, org.mockito.Mockito.never()).findByMedicalRecordId(org.mockito.ArgumentMatchers.anyLong());
     }
 
     @Test

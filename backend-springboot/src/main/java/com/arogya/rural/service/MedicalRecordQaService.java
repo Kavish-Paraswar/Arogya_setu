@@ -53,7 +53,7 @@ public class MedicalRecordQaService {
             throw new ResourceNotFoundException("No medical records are available for this patient");
         }
 
-        List<FastApiMedicalRecordRagClient.RagDocument> documents = buildDocuments(patient, records);
+        List<FastApiMedicalRecordRagClient.RagDocument> documents = buildDocuments(records);
         if (documents.isEmpty()) {
             throw new ResourceNotFoundException("No medical record content is available for this patient");
         }
@@ -78,24 +78,35 @@ public class MedicalRecordQaService {
         }
     }
 
-    private List<FastApiMedicalRecordRagClient.RagDocument> buildDocuments(Patient patient, List<MedicalRecord> records) {
+    /**
+     * Builds de-identified documents for the AI service: no patient or doctor names are included,
+     * because answering record questions does not need them. Prescriptions load in one query.
+     */
+    private List<FastApiMedicalRecordRagClient.RagDocument> buildDocuments(List<MedicalRecord> records) {
+        List<Long> recordIds = records.stream().map(MedicalRecord::getId).toList();
+        Map<Long, List<Prescription>> prescriptionsByRecord = prescriptionRepository.findByMedicalRecordIdIn(recordIds)
+                .stream()
+                .sorted(java.util.Comparator.comparing(Prescription::getId))
+                .collect(java.util.stream.Collectors.groupingBy(
+                        prescription -> prescription.getMedicalRecord().getId(),
+                        LinkedHashMap::new,
+                        java.util.stream.Collectors.toList()));
+
         List<FastApiMedicalRecordRagClient.RagDocument> documents = new ArrayList<>();
         for (MedicalRecord record : records) {
-            documents.add(medicalRecordDocument(patient, record));
-            for (Prescription prescription : prescriptionRepository.findByMedicalRecordId(record.getId())) {
-                documents.add(prescriptionDocument(patient, record, prescription));
+            documents.add(medicalRecordDocument(record));
+            for (Prescription prescription : prescriptionsByRecord.getOrDefault(record.getId(), List.of())) {
+                documents.add(prescriptionDocument(record, prescription));
             }
         }
         return documents;
     }
 
-    private FastApiMedicalRecordRagClient.RagDocument medicalRecordDocument(Patient patient, MedicalRecord record) {
+    private FastApiMedicalRecordRagClient.RagDocument medicalRecordDocument(MedicalRecord record) {
         String visitDate = record.getVisitDate() == null ? "" : record.getVisitDate().toString();
         String text = String.join("\n",
                 "Medical Visit",
                 "Medical Record ID: " + record.getId(),
-                "Patient: " + patientName(patient),
-                "Doctor: " + doctorName(record),
                 "Visit Date: " + valueOrMissing(visitDate),
                 "Diagnosis: " + valueOrMissing(record.getDiagnosis()),
                 "Treatment: " + valueOrMissing(record.getTreatment()),
@@ -111,7 +122,6 @@ public class MedicalRecordQaService {
     }
 
     private FastApiMedicalRecordRagClient.RagDocument prescriptionDocument(
-            Patient patient,
             MedicalRecord record,
             Prescription prescription
     ) {
@@ -120,8 +130,6 @@ public class MedicalRecordQaService {
                 "Prescription",
                 "Prescription ID: " + prescription.getId(),
                 "Medical Record ID: " + record.getId(),
-                "Patient: " + patientName(patient),
-                "Doctor: " + doctorName(record),
                 "Visit Date: " + valueOrMissing(visitDate),
                 "Medicines: " + valueOrMissing(prescription.getMedicines()),
                 "Dosage Instructions: " + valueOrMissing(prescription.getDosageInstructions())
@@ -159,18 +167,6 @@ public class MedicalRecordQaService {
             throw new BadRequestException("Question must contain at least 3 characters");
         }
         return trimmed;
-    }
-
-    private String patientName(Patient patient) {
-        return patient.getUser() == null ? "Patient #" + patient.getId() : patient.getUser().getName();
-    }
-
-    private String doctorName(MedicalRecord record) {
-        Doctor doctor = record.getDoctor();
-        if (doctor == null || doctor.getUser() == null) {
-            return doctor == null ? "Doctor" : "Doctor #" + doctor.getId();
-        }
-        return doctor.getUser().getName();
     }
 
     private String valueOrMissing(String value) {

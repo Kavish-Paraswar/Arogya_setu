@@ -10,6 +10,8 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 
     List<Prescription> findByMedicalRecordId(Long medicalRecordId);
 
+    List<Prescription> findByMedicalRecordIdIn(java.util.Collection<Long> medicalRecordIds);
+
     @Query("""
             select p from Prescription p
             join fetch p.medicalRecord
