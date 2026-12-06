@@ -4,6 +4,9 @@ import com.arogya.rural.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -16,15 +19,39 @@ import java.util.Date;
 @Service
 public class JwtService {
 
+    /** The fallback in application.properties; anyone reading the repository knows it. */
+    static final String DEFAULT_DEVELOPMENT_SECRET = "change-this-development-secret-before-production";
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
+
     private final SecretKey signingKey;
     private final long expirationMs;
 
+    public JwtService(String secret, long expirationMs) {
+        this(secret, expirationMs, false);
+    }
+
+    @Autowired
     public JwtService(
             @Value("${jwt.secret}") String secret,
-            @Value("${jwt.expiration-ms}") long expirationMs
+            @Value("${jwt.expiration-ms}") long expirationMs,
+            @Value("${app.require-strong-secrets:false}") boolean requireStrongSecrets
     ) {
+        checkSecret(secret, requireStrongSecrets);
         this.signingKey = Keys.hmacShaKeyFor(sha256(secret));
         this.expirationMs = expirationMs;
+    }
+
+    static void checkSecret(String secret, boolean requireStrongSecrets) {
+        if (!DEFAULT_DEVELOPMENT_SECRET.equals(secret)) {
+            return;
+        }
+        if (requireStrongSecrets) {
+            throw new IllegalStateException(
+                    "JWT_SECRET is not set: refusing to start with the public default secret because "
+                            + "APP_REQUIRE_STRONG_SECRETS=true. Set JWT_SECRET to a long random value.");
+        }
+        log.warn("JWT_SECRET is not set; using the public development default. Tokens can be forged by anyone "
+                + "who reads the repository. Set JWT_SECRET before deploying.");
     }
 
     public String generateToken(User user) {

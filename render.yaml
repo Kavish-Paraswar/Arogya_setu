@@ -38,6 +38,9 @@ services:
           property: password
       - key: JWT_SECRET
         generateValue: true
+      # Fail fast if JWT_SECRET is ever missing instead of using the public default.
+      - key: APP_REQUIRE_STRONG_SECRETS
+        value: true
       - key: JPA_DDL_AUTO
         value: update
       - key: JPA_SHOW_SQL
