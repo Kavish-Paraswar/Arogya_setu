@@ -83,6 +83,9 @@ services:
         value: sentence-transformers/all-MiniLM-L6-v2
       - key: RAG_TOP_K
         value: 4
+      # Fresh Render instances have no cached model; allow a one-time download.
+      - key: RAG_EMBEDDING_OFFLINE
+        value: false
       - key: VOICE_MODEL
         value: base
       - key: VOICE_DEVICE

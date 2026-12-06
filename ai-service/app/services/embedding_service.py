@@ -39,9 +39,11 @@ class EmbeddingService:
     @property
     def model(self):
         if self._model is None:
+            offline = self.settings.rag_embedding_offline
             try:
-                os.environ.setdefault("HF_HUB_OFFLINE", "1")
-                os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+                if offline:
+                    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+                    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
                 from sentence_transformers import SentenceTransformer
             except Exception:
                 logger.exception("sentence-transformers is not installed or failed to import")
@@ -49,7 +51,7 @@ class EmbeddingService:
 
             self._model = SentenceTransformer(
                 self.settings.rag_embedding_model,
-                local_files_only=True,
+                local_files_only=offline,
             )
         return self._model
 

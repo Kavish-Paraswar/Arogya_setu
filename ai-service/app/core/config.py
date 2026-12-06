@@ -11,6 +11,8 @@ class Settings(BaseSettings):
         default="sentence-transformers/all-MiniLM-L6-v2",
         alias="RAG_EMBEDDING_MODEL",
     )
+    # True keeps today's behaviour: only load a locally cached model. Set false on fresh servers so it downloads once.
+    rag_embedding_offline: bool = Field(default=True, alias="RAG_EMBEDDING_OFFLINE")
     rag_top_k: int = Field(default=4, alias="RAG_TOP_K", ge=1, le=12)
     gemini_timeout_seconds: float = Field(default=8.0, alias="GEMINI_TIMEOUT_SECONDS", gt=0, le=60)
     voice_model: str = Field(default="base", alias="VOICE_MODEL")
