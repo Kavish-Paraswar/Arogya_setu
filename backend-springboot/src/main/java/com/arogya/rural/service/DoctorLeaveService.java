@@ -17,8 +17,9 @@ public class DoctorLeaveService {
     private final AppointmentRepository appointments;
     private final NotificationRepository notifications;
     private final com.arogya.rural.voice.VoiceWorkflow voiceWorkflow;
+    private final com.arogya.rural.config.ClinicTime clinicTime;
     private Doctor doctor(UserPrincipal user) {var d=doctors.findByUserId(user.getId()).orElseThrow(()->new ResourceNotFoundException("Doctor not found"));return doctors.lockById(d.getId()).orElseThrow();}
-    private void valid(LeaveRequest r) {if(r.from().isBefore(java.time.LocalDate.now()) || r.to().isBefore(r.from()) || r.to().isAfter(r.from().plusYears(1))) throw new BadRequestException("Choose a future date range of at most one year");}
+    private void valid(LeaveRequest r) {if(r.from().isBefore(clinicTime.today()) || r.to().isBefore(r.from()) || r.to().isAfter(r.from().plusYears(1))) throw new BadRequestException("Choose a future date range of at most one year");}
     private List<Appointment> affected(Doctor d,LeaveRequest r) {return appointments.findAll((root,q,cb)->cb.and(cb.equal(root.get("doctor").get("id"),d.getId()),cb.equal(root.get("status"),AppointmentStatus.BOOKED),cb.between(root.get("appointmentDate"),r.from(),r.to())));}
     public Object preview(UserPrincipal user,LeaveRequest r) {valid(r);Doctor d=doctor(user);return Map.of("slots",slots.findByDoctorIdAndAvailableDateBetween(d.getId(),r.from(),r.to()).size(),"appointments",affected(d,r).stream().map(a->Map.of("id",a.getId(),"patient",a.getPatient().getUser().getName(),"date",a.getAppointmentDate(),"time",a.getAppointmentTime())).toList());}
     public Object apply(UserPrincipal user,LeaveRequest r) {

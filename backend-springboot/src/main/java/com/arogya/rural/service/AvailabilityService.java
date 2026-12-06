@@ -36,6 +36,7 @@ public class AvailabilityService {
     private final AppointmentRepository appointmentRepository;
     private final ResponseMapper responseMapper;
     private final com.arogya.rural.repository.DoctorLeaveRepository leaves;
+    private final com.arogya.rural.config.ClinicTime clinicTime;
 
     @Transactional(readOnly = true)
     public List<AvailabilityResponse> listAvailability(
@@ -53,7 +54,7 @@ public class AvailabilityService {
     public List<AvailabilityResponse> listAvailability(UserPrincipal currentUser, Long requestedDoctorId, LocalDate date, String state, String district, String taluka, String village, LocalDate from, LocalDate to, Long specialization) {
         if(from!=null && to!=null && from.isAfter(to)) throw new BadRequestException("Start date must precede end date");
         Long doctorId = resolveDoctorIdForListing(currentUser, requestedDoctorId);
-        LocalDate fromDate = from!=null?from:date == null && currentUser.getRole() == Role.PATIENT ? LocalDate.now() : null;
+        LocalDate fromDate = from!=null?from:date == null && currentUser.getRole() == Role.PATIENT ? clinicTime.today() : null;
 
         List<DoctorAvailability> slots = availabilityRepository.search(
                 to, specialization,
@@ -95,7 +96,7 @@ public class AvailabilityService {
         if (availableDate == null || startTime == null || endTime == null) {
             throw new BadRequestException("Missing fields");
         }
-        if (!java.time.LocalDateTime.of(availableDate,startTime).isAfter(java.time.LocalDateTime.now())) {
+        if (!java.time.LocalDateTime.of(availableDate,startTime).isAfter(clinicTime.now())) {
             throw new BadRequestException("Availability date cannot be in the past");
         }
         if(leaves.covers(doctorId,availableDate)) throw new ConflictException("This date is covered by doctor leave");

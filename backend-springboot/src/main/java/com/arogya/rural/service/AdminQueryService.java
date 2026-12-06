@@ -13,6 +13,7 @@ import java.util.*;
 @Service @Transactional(readOnly=true)
 public class AdminQueryService {
     @PersistenceContext private EntityManager em;
+    @org.springframework.beans.factory.annotation.Autowired private com.arogya.rural.config.ClinicTime clinicTime;
     public static Map<String,Object> map(Object... pairs) {
         Map<String,Object> m=new LinkedHashMap<>(); for(int i=0;i<pairs.length;i+=2) m.put(pairs[i].toString(),pairs[i+1]); return m;
     }
@@ -45,8 +46,8 @@ public class AdminQueryService {
         LocalDate from=parseDate(f.get("from")),to=parseDate(f.get("to")); if(from!=null && to!=null && from.isAfter(to)) throw new BadRequestException("From date must precede to date");
         if(from!=null) p.add(timestamp?cb.greaterThanOrEqualTo(path(r,dateField).as(LocalDateTime.class),from.atStartOfDay()):cb.greaterThanOrEqualTo(path(r,dateField).as(LocalDate.class),from));
         if(to!=null) p.add(timestamp?cb.lessThan(path(r,dateField).as(LocalDateTime.class),to.plusDays(1).atStartOfDay()):cb.lessThanOrEqualTo(path(r,dateField).as(LocalDate.class),to));
-        if(kind.equals("schedules") && "upcoming".equals(f.get("period"))) p.add(cb.greaterThanOrEqualTo(r.get("availableDate"),LocalDate.now()));
-        if(kind.equals("schedules") && "past".equals(f.get("period"))) p.add(cb.lessThan(r.get("availableDate"),LocalDate.now()));
+        if(kind.equals("schedules") && "upcoming".equals(f.get("period"))) p.add(cb.greaterThanOrEqualTo(r.get("availableDate"),clinicTime.today()));
+        if(kind.equals("schedules") && "past".equals(f.get("period"))) p.add(cb.lessThan(r.get("availableDate"),clinicTime.today()));
         String q=f.get("q"); if(q!=null && !q.isBlank()) {
             List<String> search=switch(kind) {case "doctors"->List.of("user.name","user.email","medicalCouncilRegistrationNumber","internalRegistrationId"); case "patients"->List.of("user.name","user.email","village","taluka"); case "invoices"->List.of("invoiceNumber","doctorProviderIdSnapshot"); case "audit-logs"->List.of("description","action","admin.name"); default->List.of("doctor.user.name");};
             String escaped=q.trim().toLowerCase(Locale.ROOT).replace("\\","\\\\").replace("%","\\%").replace("_","\\_");
@@ -79,7 +80,7 @@ public class AdminQueryService {
             m.put("verifiedBy",d.getVerifiedBy()==null?null:em.find(User.class,d.getVerifiedBy()).getName());
             m.put("totalSchedules",count("schedules",Map.of("doctorId",id.toString()))); m.put("upcomingSchedules",count("schedules",Map.of("doctorId",id.toString(),"period","upcoming")));
             m.put("totalMedicalRecords",em.createQuery("select count(r) from MedicalRecord r where r.doctor.id=:id",Long.class).setParameter("id",id).getSingleResult());
-            m.put("futureBookedAppointments",count("appointments",Map.of("doctorId",id.toString(),"status","booked","from",LocalDate.now().toString())));
+            m.put("futureBookedAppointments",count("appointments",Map.of("doctorId",id.toString(),"status","booked","from",clinicTime.today().toString())));
         }
         if(e instanceof Doctor || e instanceof Patient) {
             String key=e instanceof Doctor?"doctorId":"patientId"; m.put("totalAppointments",count("appointments",Map.of(key,id.toString())));

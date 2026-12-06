@@ -40,6 +40,7 @@ public class AppointmentService {
     private final ResponseMapper responseMapper;
     private final InvoiceService invoiceService;
     private final com.arogya.rural.voice.VoiceWorkflow voiceWorkflow;
+    private final com.arogya.rural.config.ClinicTime clinicTime;
 
     @Transactional(readOnly = true)
     public List<AppointmentResponse> listAppointments(
@@ -87,7 +88,7 @@ public class AppointmentService {
         if (patientId == null || doctorId == null || appointmentDate == null || appointmentTime == null) {
             throw new BadRequestException("Missing fields");
         }
-        if (!java.time.LocalDateTime.of(appointmentDate, appointmentTime).isAfter(java.time.LocalDateTime.now())) {
+        if (!java.time.LocalDateTime.of(appointmentDate, appointmentTime).isAfter(clinicTime.now())) {
             throw new BadRequestException("Appointment date cannot be in the past");
         }
 
@@ -143,7 +144,7 @@ public class AppointmentService {
                 ? appointment.getStatus()
                 : requestedStatus;
 
-        if ((request.getAppointmentDate()!=null || request.getAppointmentTime()!=null) && !java.time.LocalDateTime.of(nextDate,nextTime).isAfter(java.time.LocalDateTime.now())) {
+        if ((request.getAppointmentDate()!=null || request.getAppointmentTime()!=null) && !java.time.LocalDateTime.of(nextDate,nextTime).isAfter(clinicTime.now())) {
             throw new BadRequestException("Appointment date cannot be in the past");
         }
         if ((request.getAppointmentDate() != null || request.getAppointmentTime() != null)
