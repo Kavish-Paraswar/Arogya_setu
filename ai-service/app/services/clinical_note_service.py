@@ -1,13 +1,11 @@
-import asyncio
 import json
 import logging
 from functools import lru_cache
 
 from google import genai
-from google.genai import errors
-from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
+from app.services.gemini_client import GeminiUnavailable, generate_json, log_unavailable, shared_client
 from app.prompts.clinical_note_prompt import CLINICAL_NOTE_SYSTEM_PROMPT
 from app.schemas.clinical_notes import (
     CLINICAL_NOTE_RESPONSE_SCHEMA,
@@ -30,34 +28,18 @@ class ClinicalNoteService:
             return self._fallback_draft(request.roughNotes)
 
         try:
-            interaction = await asyncio.wait_for(
-                self.client.aio.interactions.create(
-                    model=self.settings.gemini_model,
-                    input=self._build_prompt(request.roughNotes),
-                    system_instruction=CLINICAL_NOTE_SYSTEM_PROMPT,
-                    response_format={
-                        "type": "text",
-                        "mime_type": "application/json",
-                        "schema": CLINICAL_NOTE_RESPONSE_SCHEMA,
-                    },
-                ),
+            return await generate_json(
+                self.client,
+                model=self.settings.gemini_model,
+                system=CLINICAL_NOTE_SYSTEM_PROMPT,
+                input=self._build_prompt(request.roughNotes),
+                schema=CLINICAL_NOTE_RESPONSE_SCHEMA,
+                model_cls=ClinicalNoteDraftResponse,
                 timeout=self.settings.gemini_timeout_seconds,
+                label="clinical note",
             )
-            output_text = getattr(interaction, "output_text", None)
-            if not output_text:
-                raise ValueError("Gemini returned an empty clinical note draft.")
-            return ClinicalNoteDraftResponse.model_validate_json(output_text)
-        except (ValidationError, ValueError) as exception:
-            logger.warning("Gemini clinical note returned invalid structured output: %s", exception)
-            return self._fallback_draft(request.roughNotes)
-        except asyncio.TimeoutError:
-            logger.warning("Gemini clinical note timed out after %s seconds", self.settings.gemini_timeout_seconds)
-            return self._fallback_draft(request.roughNotes)
-        except errors.APIError as exception:
-            logger.warning("Gemini clinical note API error %s: %s", exception.code, exception.message)
-            return self._fallback_draft(request.roughNotes)
-        except Exception as exception:
-            logger.warning("Gemini clinical note request failed; using conservative fallback: %s", exception)
+        except GeminiUnavailable as failure:
+            log_unavailable("clinical note", failure, "using conservative fallback")
             return self._fallback_draft(request.roughNotes)
 
     def ensure_configured(self) -> None:
@@ -86,7 +68,7 @@ class ClinicalNoteService:
     @property
     def client(self) -> genai.Client:
         if self._client is None:
-            self._client = genai.Client(api_key=self.settings.gemini_api_key)
+            self._client = shared_client(self.settings.gemini_api_key)
         return self._client
 
 
