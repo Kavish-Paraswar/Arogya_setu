@@ -1,6 +1,6 @@
 import LocalizedText from '../components/LocalizedText';
 import { apiError } from '../utils/apiError';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileText, Search } from 'lucide-react';
 import AiMedicalRecordAssistant from '../components/AiMedicalRecordAssistant';
 import EmptyState from '../components/EmptyState';
@@ -11,15 +11,25 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import { fetchRecords } from '../api/records';
 import { useAuth } from '../state/AuthContext';
 
+export const SEARCH_DEBOUNCE_MS = 350;
+
 export default function MedicalRecordsPage() {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [date, setDate] = useState('');
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Wait until typing pauses before searching, so each keystroke does not send a request.
   useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    let active = true;
     const load = async () => {
       setLoading(true);
       setError('');
@@ -28,20 +38,23 @@ export default function MedicalRecordsPage() {
           patientId: user?.role === 'patient' ? user?.patientId : undefined,
           doctorId: user?.role === 'doctor' ? user?.doctorId : undefined,
           date: date || undefined,
-          q: query || undefined
+          q: debouncedQuery || undefined
         });
-        setRecords(data || []);
+        if (active) setRecords(data || []);
       } catch (err) {
+        if (!active) return;
         setError(apiError(err, 'We could not load medical records.'));
         setRecords([]);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     load();
-  }, [date, query, user?.id, user?.role, user?.patientId, user?.doctorId]);
+    // Ignore responses from searches that were superseded before they finished.
+    return () => { active = false; };
+  }, [date, debouncedQuery, user?.id, user?.role, user?.patientId, user?.doctorId]);
 
-  const filtered = useMemo(() => records, [records]);
+  const filtered = records;
 
   return (
     <DashboardLayout
