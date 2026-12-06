@@ -16,6 +16,8 @@ public class TwilioVoiceCallProvider implements VoiceCallProvider {
     private final String fromNumber;
     private final String publicBaseUrl;
     private final VoicePrompts prompts;
+    @Value("${voice.trial-minimal-request:false}")
+    private boolean trialMinimalRequest;
     public TwilioVoiceCallProvider(@Value("${TWILIO_ACCOUNT_SID:}") String sid,
             @Value("${TWILIO_AUTH_TOKEN:}") String token, @Value("${TWILIO_FROM_NUMBER:}") String from,
             @Value("${PUBLIC_BASE_URL:}") String base, VoicePrompts prompts) {
@@ -31,7 +33,7 @@ public class TwilioVoiceCallProvider implements VoiceCallProvider {
                 && uri.getQuery()==null && uri.getUserInfo()==null && uri.getFragment()==null;
         } catch (RuntimeException e) { return false; }
     }
-    private TwilioRestClient client() {
+    protected TwilioRestClient client() {
         if (!configured()) throw new IllegalStateException("Twilio is not configured");
         var requestConfig=org.apache.hc.client5.http.config.RequestConfig.custom()
                 .setConnectionRequestTimeout(org.apache.hc.core5.util.Timeout.ofSeconds(5))
@@ -42,13 +44,22 @@ public class TwilioVoiceCallProvider implements VoiceCallProvider {
         return new TwilioRestClient.Builder(accountSid,authToken).httpClient(http).build();
     }
     public String createCall(Request request) {
-        return Call.creator(new PhoneNumber(request.phone()),new PhoneNumber(fromNumber),
-                URI.create(publicBaseUrl+"/api/webhooks/twilio/voice?correlation="+request.correlation()))
+        var creator=Call.creator(new PhoneNumber(request.phone()),new PhoneNumber(fromNumber),
+                URI.create(publicBaseUrl+"/api/webhooks/twilio/voice?correlation="+request.correlation()));
+        if (!trialMinimalRequest) creator
             .setStatusCallback(URI.create(publicBaseUrl+"/api/webhooks/twilio/status?correlation="+request.correlation()))
             .setStatusCallbackEvent(List.of("initiated","ringing","answered","completed"))
-            .setTimeLimit(request.maxSeconds()).setRecord(false).create(client()).getSid();
+            .setTimeLimit(request.maxSeconds()).setRecord(false);
+        return creator.create(client()).getSid();
     }
     public void cancelCall(String sid) { Call.updater(sid).setStatus(Call.UpdateStatus.COMPLETED).update(client()); }
+    public record CallInfo(String status,String to,String from,Integer durationSeconds) {}
+    public CallInfo fetchCall(String sid) {
+        var c=Call.fetcher(sid).fetch(client());
+        Integer duration=null;
+        try { duration=c.getDuration()==null?null:Integer.valueOf(c.getDuration()); } catch (NumberFormatException ignored) { }
+        return new CallInfo(c.getStatus()==null?null:c.getStatus().toString(),c.getTo(),c.getFrom(),duration);
+    }
     public String getCallStatus(String sid) { return Call.fetcher(sid).fetch(client()).getStatus().toString(); }
     public boolean supportsLanguage(String language) { return prompts.supported(language); }
 }

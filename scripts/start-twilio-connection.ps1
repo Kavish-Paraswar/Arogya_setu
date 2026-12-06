@@ -1,5 +1,5 @@
 # Default is connection-only. Explicit live switch still requires database control off.
-param([switch]$PrepareLiveTest, [string]$TestRecipient='')
+param([switch]$PrepareLiveTest, [string]$TestRecipient='', [ValidateRange(1,7)][int]$AuthorizedDailyLimit=1)
 $ErrorActionPreference='Stop'
 $taskRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $taskFile=Join-Path $taskRoot '.local-runtime\twilio-trial.env'
@@ -43,6 +43,9 @@ $taskSettings=@{
     'app.cors.allowed-origins'='http://127.0.0.1:5176,http://localhost:5176'
     'jwt.secret'=[Convert]::ToBase64String($taskBytes)
     'voice.provider'='twilio'
+    'voice.trial-minimal-request'=$true
+    'voice.trial-unsigned-webhooks'=$true
+    'voice.provider-diagnostics-enabled'=$true
     'voice.deployment'='production'
     'voice.simulation-enabled'=$false
     'voice.calling-enabled'=[bool]$PrepareLiveTest
@@ -51,8 +54,8 @@ $taskSettings=@{
     'voice.max-attempts'=1
     'voice.max-concurrent-calls'=1
     'voice.max-duration-seconds'=180
-    'voice.daily-call-limit'=1
-    'voice.patient-daily-limit'=1
+    'voice.daily-call-limit'=$AuthorizedDailyLimit
+    'voice.patient-daily-limit'=$AuthorizedDailyLimit
     'logging.level.root'='INFO'
     'logging.level.org.springframework'='INFO'
     'logging.level.org.springframework.web'='INFO'

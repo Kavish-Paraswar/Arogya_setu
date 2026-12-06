@@ -20,6 +20,11 @@ public class VoiceCancellationService {
     private final PlatformTransactionManager transactions;
     private final Clock clock;
     private record Cancellation(Long id,String sid,String mode) {}
+    // Independent of dispatch: persisted deadlines survive application restarts.
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelayString="${voice.cancellation-poll-milliseconds:1000}", initialDelayString="${voice.initial-delay-milliseconds:30000}")
+    public void enforceTrialDeadline() {
+        if(settings.isTrialMinimalRequest()) cancelIneligibleCalls();
+    }
     public void cancelIneligibleCalls() {
         List<Cancellation> pending=new TransactionTemplate(transactions).execute(tx -> {
             var control=controls.lockControl().orElse(null);
@@ -29,7 +34,7 @@ public class VoiceCancellationService {
                 var j=jobs.findById(a.getJobId()).orElseThrow();
                 // Successful business responses are allowed to finish their closing prompt.
                 boolean cancel="CANCELLED".equals(j.getState()) || !control.isEnabled() || !settings.isCallingEnabled()
-                        || dispatch.invalidReason(j)!=null;
+                        || dispatch.invalidReason(j)!=null || durationExceeded(a,clock.instant(),settings.getMaxDurationSeconds());
                 if(cancel) result.add(new Cancellation(a.getId(),a.getProviderCallSid(),a.getExecutionMode()));
             }
             return result;
@@ -44,5 +49,8 @@ public class VoiceCancellationService {
                 if(VoiceWorkflow.ACTIVE.contains(j.getState())) {j.setState("CANCELLED");j.setCancellationReason("CALL_NO_LONGER_ELIGIBLE");}
             });
         } catch(RuntimeException ignored) { /* Retry cancellation next poll without logging sensitive provider data. */ }
+    }
+    static boolean durationExceeded(CallAttempt attempt, java.time.Instant now, int seconds) {
+        return attempt.getStartedAt()!=null && !now.isBefore(attempt.getStartedAt().plusSeconds(seconds));
     }
 }

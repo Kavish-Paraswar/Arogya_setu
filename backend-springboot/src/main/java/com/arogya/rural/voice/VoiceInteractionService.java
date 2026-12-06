@@ -28,6 +28,7 @@ public class VoiceInteractionService {
     private final VoiceConversationService conversations;
     private final VoiceRelayProfiles relayProfiles;
     private final SelfServiceCallService selfService;
+    private final TwilioVoiceCallProvider twilio;
     private static final Set<String> TERMINAL = Set.of("COMPLETED","BUSY","NO_ANSWER","FAILED","CANCELLED");
 
     public CallAttempt correlate(String correlation, String sid) {
@@ -95,7 +96,7 @@ public class VoiceInteractionService {
         if (!"NO_RESPONSE".equals(a.getOutcome())) return prompts.close(a.getLanguage(),"ack");
         String key=!a.isRecipientAcknowledged()?"open":"APPOINTMENT_REMINDER".equals(j.getPurpose())?"appointment":"FOLLOW_UP_REMINDER".equals(j.getPurpose())?"followup":"leave";
         String input="en".equals(a.getLanguage())?"dtmf speech":"dtmf";
-        return "<Response><Gather input=\""+input+"\" language=\"en-IN\" numDigits=\"1\" timeout=\"7\" speechTimeout=\"auto\" actionOnEmptyResult=\"true\" method=\"POST\" action=\"/api/webhooks/twilio/gather?correlation="+a.getCorrelation()+"&amp;step="+a.getInteractionStep()+"\">"+prompts.prompt(a.getLanguage(),key)+"</Gather></Response>";
+        return "<Response><Gather input=\""+input+"\" language=\"en-IN\" numDigits=\"1\" timeout=\"7\" speechTimeout=\"auto\" actionOnEmptyResult=\"true\" method=\"POST\" action=\""+twilio.getPublicBaseUrl().replace("&","&amp;")+"/api/webhooks/twilio/gather?correlation="+a.getCorrelation()+"&amp;step="+a.getInteractionStep()+"\">"+prompts.prompt(a.getLanguage(),key)+"</Gather></Response>";
     }
     public static String hangup(String text) { return "<Response><Say>"+escape(text)+"</Say><Hangup/></Response>"; }
     private static String escape(String s) { return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&apos;"); }

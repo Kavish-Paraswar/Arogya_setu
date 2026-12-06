@@ -19,13 +19,15 @@ public class VoiceReconciliationService {
     private final PlatformTransactionManager transactions;
     private final Clock clock;
     public void reconcile() {
-        Instant cutoff=clock.instant().minusSeconds(settings.getMaxDurationSeconds()+120);
+        Instant cutoff=clock.instant().minusSeconds(settings.isTrialMinimalRequest()?5:settings.getMaxDurationSeconds()+120);
         var candidates=attempts.findAll((r,q,b)->b.and(b.isNull(r.get("endedAt")),b.lessThan(r.get("startedAt"),cutoff)),PageRequest.of(0,25));
         for(var a:candidates) {
             if(a.getProviderCallSid()==null) continue; // Unknown creation cannot be retried safely.
             try {
                 if("twilio".equals(a.getExecutionMode()) && twilio.configured()) {
-                    interaction.status(a.getCorrelation(),a.getProviderCallSid(),twilio.getCallStatus(a.getProviderCallSid()),null);
+                    var info=twilio.fetchCall(a.getProviderCallSid());
+                    // Duration lets the dashboard report call length without status callbacks.
+                    interaction.status(a.getCorrelation(),a.getProviderCallSid(),info.status(),info.durationSeconds());
                 } else if("mock".equals(a.getExecutionMode())) new TransactionTemplate(transactions).executeWithoutResult(tx->{
                     controls.lockControl();var current=attempts.findById(a.getId()).orElseThrow();
                     if(current.getEndedAt()==null) {

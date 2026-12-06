@@ -45,7 +45,7 @@ public class VoiceDispatchService {
             String invalid = invalidReason(j);
             if (invalid != null) { j.setState("SKIPPED"); j.setCancellationReason(invalid); continue; }
             var p = preferences.findById(j.getPatientId()).orElseThrow();
-            Instant next = CallingWindow.next(now,p);
+            Instant next = anyTime(j) ? now : CallingWindow.next(now,p);
             if (!next.isBefore(j.getExpiresAt())) { j.setState("EXPIRED"); j.setCancellationReason("NO_CALLING_WINDOW"); continue; }
             if (next.isAfter(now)) { j.setScheduledAt(next); continue; }
             if (attempts.countByPatientIdAndStartedAtAfter(j.getPatientId(), day) >= settings.getPatientDailyLimit()) {
@@ -72,7 +72,8 @@ public class VoiceDispatchService {
         var p = preferences.findById(j.getPatientId()).orElse(null);
         if (!settings.getTestRecipient().isBlank() && (p == null || !settings.getTestRecipient().equals(p.getPhone()))) return "TEST_RECIPIENT_ONLY";
         if (p == null || !p.isConsent()) return "NO_CONSENT";
-        if (p.getVerifiedAt()==null || ("twilio".equals(j.getExecutionMode()) && !"STAFF_ATTESTED".equals(p.getVerificationMethod()))) return "UNVERIFIED_CONTACT";
+        boolean consentOnly = settings.isSelfServiceConsentOnly() && SelfServiceCallService.PURPOSE.equals(j.getPurpose());
+        if (!consentOnly && (p.getVerifiedAt()==null || ("twilio".equals(j.getExecutionMode()) && !"STAFF_ATTESTED".equals(p.getVerificationMethod())))) return "UNVERIFIED_CONTACT";
         if (suppressions.existsByPhone(p.getPhone())) return "NUMBER_SUPPRESSED";
         if (j.getAppointmentId()!=null) {
             var a = appointments.findById(j.getAppointmentId()).orElse(null);
@@ -91,7 +92,7 @@ public class VoiceDispatchService {
         boolean valid = settings.isCallingEnabled() && c!=null && c.isEnabled() && "DISPATCHING".equals(j.getState())
                 && d.token().equals(j.getLeaseToken()) && j.getLeaseExpiresAt().isAfter(clock.instant()) && invalidReason(j)==null;
         var p=preferences.findById(j.getPatientId()).orElse(null);
-        valid = valid && p!=null && Objects.equals(d.phone(),p.getPhone()) && CallingWindow.contains(clock.instant(),p);
+        valid = valid && p!=null && Objects.equals(d.phone(),p.getPhone()) && (anyTime(j) || CallingWindow.contains(clock.instant(),p));
         if (!valid && d.token().equals(j.getLeaseToken()) && "DISPATCHING".equals(j.getState())) {
             j.setState("CANCELLED"); j.setCancellationReason("DISPATCH_RECHECK_FAILED");
             var a=attempts.findById(d.attemptId()).orElseThrow(); a.setEndedAt(clock.instant()); a.setTransportStatus("CANCELLED");
@@ -109,11 +110,20 @@ public class VoiceDispatchService {
         return !"CANCELLED".equals(j.getState());
     }
     public void unknown(Dispatch d) {
+        unknown(d,"DISPATCH_UNCERTAIN");
+    }
+    public void unknown(Dispatch d, String safeCode) {
         controls.lockControl(); var j=jobs.findById(d.jobId()).orElseThrow();
         if (d.token().equals(j.getLeaseToken()) && "DISPATCHING".equals(j.getState())) {
             j.setState("DISPATCH_UNKNOWN"); j.setCancellationReason("PROVIDER_RECONCILIATION_REQUIRED");
-            attempts.findById(d.attemptId()).orElseThrow().setErrorCode("DISPATCH_UNCERTAIN");
+            attempts.findById(d.attemptId()).orElseThrow().setErrorCode(safeCode);
         }
+    }
+    boolean anyTime(CallJob j) {
+        return settings.isSelfServiceAnyTime() && SelfServiceCallService.PURPOSE.equals(j.getPurpose());
+    }
+    public boolean isSelfService(Dispatch d) {
+        return jobs.findById(d.jobId()).map(j->SelfServiceCallService.PURPOSE.equals(j.getPurpose())).orElse(false);
     }
     public void unsupported(Dispatch d) {
         controls.lockControl(); var j=jobs.findById(d.jobId()).orElseThrow();

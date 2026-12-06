@@ -65,7 +65,37 @@ class VoiceWorkflowIntegrationTest {
     @Autowired SelfServiceCallRepository selfServiceRows;
     @Autowired MedicalRecordRepository medicalRows;
     @Autowired VoiceTurnRepository renderedTurns;
+    @Autowired VoiceDashboardService dashboardService;
 
+    private CallJob job(String purpose,String mode) {
+        var job=new CallJob();job.setPatientId(patient.getId());job.setExecutionMode(mode);
+        job.setExpiresAt(NOW.plusSeconds(600));job.setPurpose(purpose);return job;
+    }
+    @Test void selfServiceNeedsOnlyConsentWhileRemindersStillNeedStaffVerification() {
+        // Consent given, contact never verified.
+        preferences.update(patientUser,new VoicePreferenceService.Update("+919876543210","en","Asia/Kolkata",LocalTime.of(0,0),LocalTime.of(23,59),true));
+        assertThat(preferenceRows.findById(patient.getId()).orElseThrow().getVerifiedAt()).isNull();
+        assertThat(dispatch.invalidReason(job(SelfServiceCallService.PURPOSE,"mock"))).isNull();
+        assertThat(dispatch.invalidReason(job("APPOINTMENT_REMINDER","mock"))).isEqualTo("UNVERIFIED_CONTACT");
+        try {
+            settings.setSelfServiceConsentOnly(false);
+            assertThat(dispatch.invalidReason(job(SelfServiceCallService.PURPOSE,"mock"))).isEqualTo("UNVERIFIED_CONTACT");
+        } finally {settings.setSelfServiceConsentOnly(true);}
+        preferenceRows.findById(patient.getId()).orElseThrow().setConsent(false);
+        assertThat(dispatch.invalidReason(job(SelfServiceCallService.PURPOSE,"mock"))).isEqualTo("NO_CONSENT");
+    }
+    @Test void selfServiceCanBeRequestedOutsideSavedCallingHours() {
+        var local=NOW.atZone(java.time.ZoneId.of("Asia/Kolkata")).toLocalTime();
+        preferences.update(patientUser,new VoicePreferenceService.Update("+919876543210","en","Asia/Kolkata",local.plusHours(3),local.plusHours(4),true));
+        assertThat(CallingWindow.contains(NOW,preferenceRows.findById(patient.getId()).orElseThrow())).isFalse();
+        try {
+            settings.setSelfServiceAnyTime(false);
+            assertThatThrownBy(()->selfService.request(patientUser)).hasMessageContaining("calling hours");
+        } finally {settings.setSelfServiceAnyTime(true);}
+        var r=selfService.request(patientUser);worker.tick();
+        assertThat(attempts.findByJobIdOrderByIdDesc(r.jobId())).hasSize(1);
+        assertThat(jobs.findById(r.jobId()).orElseThrow().getState()).isIn("IN_PROGRESS","DISPATCHING");
+    }
     @Test void isolatedLiveTestRestrictsPurposeAndRecipientAndRechecksChanges() {
         eligible();
         var pref=preferenceRows.findById(patient.getId()).orElseThrow();
@@ -107,7 +137,7 @@ class VoiceWorkflowIntegrationTest {
         settings.setProvider("twilio");a.setExecutionMode("twilio");jobs.findById(r.jobId()).orElseThrow().setExecutionMode("twilio");
         a.setProviderCallSid("CA"+"a".repeat(32));preferenceRows.findById(patient.getId()).orElseThrow().setVerificationMethod("STAFF_ATTESTED");
         assertThat(interaction.voice(a.getCorrelation(),a.getProviderCallSid(),null,null)).contains("numDigits=\"6\"").doesNotContain("medical history");
-        assertThat(interaction.voice(a.getCorrelation(),a.getProviderCallSid(),0,r.verificationCode())).contains("medical history").contains("9 to end");
+        assertThat(interaction.voice(a.getCorrelation(),a.getProviderCallSid(),0,r.verificationCode())).contains("medical history").contains("To end the call, press 9").contains("Thank you, ").contains("You are verified");
         assertThat(renderedTurns.findByAttemptIdAndStepNumber(a.getId(),0)).isEmpty();
         settings.setProvider("mock");
     }
@@ -150,6 +180,51 @@ class VoiceWorkflowIntegrationTest {
         var verified=press(r.jobId(),r.verificationCode());
         assertThat(verified.verified()).isTrue();assertThat(stored.getCodeHash()).isNull();
         assertThat(verified.prompt()).contains("medical history");
+    }
+    private SelfServiceCallService.Requested selfCall(String language) {
+        eligible();preferenceRows.findById(patient.getId()).orElseThrow().setLanguage(language);
+        var result=selfService.request(patientUser);worker.tick();return result;
+    }
+    @Test void selfServiceSpeaksHindiOnTwilioWithHindiVoice() {
+        var r=selfCall("hi");var a=attempts.findByJobIdOrderByIdDesc(r.jobId()).get(0);
+        assertThat(a.getLanguage()).isEqualTo("hi");
+        assertThat(selfService.view(patientUser,r.jobId()).prompt()).contains("छह अंकों");
+        settings.setProvider("twilio");
+        try {
+            a.setExecutionMode("twilio");jobs.findById(r.jobId()).orElseThrow().setExecutionMode("twilio");
+            a.setProviderCallSid("CA"+"c".repeat(32));preferenceRows.findById(patient.getId()).orElseThrow().setVerificationMethod("STAFF_ATTESTED");
+            assertThat(interaction.voice(a.getCorrelation(),a.getProviderCallSid(),null,null))
+                    .contains("<Say voice=\"Polly.Kajal-Neural\" language=\"hi-IN\">").contains("छह अंकों").doesNotContain("Enter the six digit");
+            assertThat(interaction.voice(a.getCorrelation(),a.getProviderCallSid(),0,r.verificationCode())).contains("चिकित्सा इतिहास");
+            assertThat(interaction.voice(a.getCorrelation(),a.getProviderCallSid(),1,"9")).contains("धन्यवाद").contains("<Hangup/>");
+        } finally {settings.setProvider("mock");}
+    }
+    @Test void selfServiceSpeaksMarathiVillageVisitWithLocalizedDate() {
+        var slot=selfSlot();var r=selfCall("mr");
+        assertThat(attempts.findByJobIdOrderByIdDesc(r.jobId()).get(0).getLanguage()).isEqualTo("mr");
+        assertThat(press(r.jobId(),r.verificationCode()).prompt()).contains("वैद्यकीय इतिहास");
+        var visits=press(r.jobId(),"3").prompt();
+        assertThat(visits).contains("भारतीय वेळ 10:00").contains("2027").contains(slot.getVillage()).contains("साठी 1 दाबा").doesNotContain("India time");
+    }
+    @Test void selfServiceEndsWhenCallLanguageChangesMidCall() {
+        var r=selfCall("hi");press(r.jobId(),r.verificationCode());
+        preferenceRows.findById(patient.getId()).orElseThrow().setLanguage("en");
+        assertThat(press(r.jobId(),"3").ended()).isTrue();
+    }
+    @SuppressWarnings("unchecked")
+    @Test void adminDashboardSummarisesCallsAndIsAdminOnly() {
+        var r=selfCall();press(r.jobId(),r.verificationCode());press(r.jobId(),"5"); // callback request
+        var d=dashboardService.dashboard(admin);
+        var kpis=(Map<String,Object>)d.get("kpis");
+        assertThat((Long)kpis.get("callsToday")).isGreaterThanOrEqualTo(1L);
+        assertThat((Integer)kpis.get("openCallbacks")).isGreaterThanOrEqualTo(1);
+        var recent=(List<Map<String,Object>>)d.get("recentCalls");
+        assertThat(recent.get(0)).containsEntry("purpose",SelfServiceCallService.PURPOSE).containsEntry("category","COMPLETED")
+                .containsEntry("phoneLast4","3210").doesNotContainKey("phone");
+        assertThat((List<?>)d.get("daily")).hasSize(7);
+        assertThat((List<?>)d.get("openCallbacks")).isNotEmpty();
+        assertThatThrownBy(()->dashboardService.dashboard(patientUser)).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        assertThatThrownBy(()->dashboardService.dashboard(doctorUser)).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
     }
     @Test void selfServiceWrongCodesLockAfterThreeAttempts() {
         var r=selfCall();for(int i=0;i<3;i++)press(r.jobId(),"invalid");

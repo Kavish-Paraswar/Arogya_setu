@@ -13,6 +13,20 @@ public class VoiceSettings {
     private String agentSecret = "";
     private String relayUrl = "";
     private boolean callingEnabled;
+    private boolean providerDiagnosticsEnabled;
+    private boolean trialMinimalRequest;
+    // Trial-only: accept unsigned webhooks after REST verification of the live call.
+    private boolean trialUnsignedWebhooks;
+    // Patient-requested calls: consent alone is enough (the in-call portal code protects
+    // every disclosure), and the patient's request is not held to saved calling hours.
+    // Automatic reminders/follow-ups still require staff verification and calling hours.
+    private boolean selfServiceConsentOnly = true;
+    private boolean selfServiceAnyTime = true;
+    // Text-to-speech voices for Hindi/Marathi self-service calls (Twilio <Say voice>).
+    // Neural voices: Polly Kajal speaks Indian English and Hindi; Google Wavenet speaks Marathi.
+    private String selfServiceVoiceEn = "Polly.Kajal-Neural";
+    private String selfServiceVoiceHi = "Polly.Kajal-Neural";
+    private String selfServiceVoiceMr = "Google.mr-IN-Wavenet-A";
     // Optional isolated live-test restriction; never populated in normal deployments.
     private String testRecipient = "";
     private boolean simulationEnabled;

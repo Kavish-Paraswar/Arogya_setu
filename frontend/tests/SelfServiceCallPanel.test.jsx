@@ -42,3 +42,20 @@ it('never offers a mock keypad for live calls', async () => {
   await screen.findByLabelText('Call verification code');
   expect(screen.queryByText('Demo telephone keypad')).not.toBeInTheDocument();
 });
+it('sends the chosen call language, preselected from the site language', async () => {
+  render(<SelfServiceCallPanel {...props} siteLanguage="hi" />);
+  expect(screen.getByRole('radio', { name: 'हिन्दी' })).toHaveAttribute('aria-checked', 'true');
+  fireEvent.click(screen.getByRole('radio', { name: 'मराठी' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Call Me' }));
+  await waitFor(() => expect(api.post).toHaveBeenCalledWith('/voice/self-service', { language: 'mr' }));
+});
+it('shows live call progress and recent self-service calls', async () => {
+  const jobs = [{ id: 7, purpose: 'PATIENT_SELF_SERVICE', state: 'SUCCEEDED', attempts: [{ language: 'hi', outcome: 'APPOINTMENT_BOOKED', durationSeconds: 95, startedAt: '2026-12-01T05:00:00Z' }] },
+    { id: 8, purpose: 'APPOINTMENT_REMINDER', state: 'SUCCEEDED', attempts: [] }];
+  api.get.mockResolvedValue({ data: { ...view, answered: true } });
+  render(<SelfServiceCallPanel {...props} jobs={jobs} />);
+  expect(screen.getByText('Appointment booked')).toBeInTheDocument();
+  expect(screen.getAllByRole('listitem').filter(li => li.textContent.includes('Duration 95s'))).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Call Me' }));
+  await waitFor(() => expect(screen.getByText('Connected').previousSibling).toHaveAttribute('aria-current', 'step'));
+});

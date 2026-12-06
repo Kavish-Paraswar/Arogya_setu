@@ -23,3 +23,34 @@ backend-springboot/uploads/
 .enhance*.cjs
 .enhance*.txt
 .backend-enhancement-test.log
+
+# Secrets and local configuration (keep the .example templates tracked)
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+**/application-local.properties
+*.pem
+*.key
+*.p12
+*.jks
+credentials*.json
+service-account*.json
+
+# Python build artifacts and virtual environments
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.venv-*/
+venv/
+
+# Java build output
+target/
+
+# Editors and OS files
+.idea/
+*.iml
+Thumbs.db

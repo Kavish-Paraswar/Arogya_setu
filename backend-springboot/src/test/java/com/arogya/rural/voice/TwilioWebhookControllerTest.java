@@ -16,7 +16,7 @@ class TwilioWebhookControllerTest {
     private TwilioWebhookController controller;
     @BeforeEach void setup() {
         interaction=mock(VoiceInteractionService.class);var settings=new VoiceSettings();settings.setProvider("twilio");
-        controller=new TwilioWebhookController(new TwilioVoiceCallProvider(account,token,"+14155552671","https://voice.example.test",new VoicePrompts("","")),interaction,settings);
+        controller=new TwilioWebhookController(new TwilioVoiceCallProvider(account,token,"+14155552671","https://voice.example.test",new VoicePrompts("","")),interaction,settings,mock(UnsignedTrialWebhookVerifier.class));
     }
     private MockHttpServletRequest request(Map<String,String> form) throws Exception {
         var r=new MockHttpServletRequest("POST","/api/webhooks/twilio/status");r.setQueryString("correlation=test");

@@ -130,9 +130,11 @@ authorization for the specific bounded test. Use synthetic medical records initi
 
 ## Limits and next work
 
-- English text prompts implemented; real speech quality/pronunciation unverified.
-- Hindi/Marathi self-service requests are explicitly rejected until dynamic speech
-  is integrated and evaluated. Static menu recordings alone are insufficient.
+- English prompts verified on a live call (2026-12-06).
+- Hindi/Marathi self-service calls use Twilio text-to-speech voices
+  (`voice.self-service-voice-hi`/`-mr`, default Google hi-IN/mr-IN Standard A).
+  Fixed phrases are translated; names and doctor-written clinical text are read as
+  stored. Pronunciation and trial-account voice acceptance need a live listening test.
 - The new feature is keypad-based. Existing conversational reminders stay separate;
   any future speech extension must retain verification and confirmed backend actions.
 - Booking is village-based over the next 90 days; full patient location is required.

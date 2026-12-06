@@ -4,6 +4,7 @@ import SectionCard from '../components/SectionCard';
 import VoiceOperations from '../components/VoiceOperations';
 import VoiceMetrics from '../components/VoiceMetrics';
 import SelfServiceCallPanel from '../components/SelfServiceCallPanel';
+import AdminCallDashboard from '../components/AdminCallDashboard';
 import { useAuth } from '../state/AuthContext';
 import { useLocale } from '../state/LocaleContext';
 import { voiceCopy } from '../i18n/voice';
@@ -41,8 +42,9 @@ export default function CommunicationPage() {
         <button className={button} disabled={busy} onClick={() => perform(load)}>{t.refresh}</button>
         {user.role === 'admin' && <button className={button} disabled={busy} onClick={() => { if (window.confirm(data.callingEnabled ? t.disable : t.enable)) action('control', { enabled: !data.callingEnabled }); }}>{data.callingEnabled ? t.disable : t.enable}</button>}
       </div>
+      {user.role === 'admin' && <AdminCallDashboard />}
       <VoiceOperations role={user.role} language={language} perform={perform} busy={busy} />
-      {user.role === 'patient' && <SelfServiceCallPanel preferences={prefs} callingEnabled={data.callingEnabled} mode={data.mode} simulationAllowed={data.simulationAllowed} onChanged={load} />}
+      {user.role === 'patient' && <SelfServiceCallPanel preferences={prefs} callingEnabled={data.callingEnabled} mode={data.mode} simulationAllowed={data.simulationAllowed} onChanged={load} siteLanguage={language} jobs={data.jobs} />}
       <VoiceMetrics metrics={data.metrics} language={language} t={t} />
       {user.role === 'patient' && (data.proposals || []).length > 0 && <SectionCard title={t.proposals}><ul className="space-y-3">{data.proposals.map(p => <li key={p.proposalId} className="rounded border p-3"><p>#{p.appointmentId} → {p.date} {p.time} ({p.timezone})</p><p>{p.location}</p><p>{t.proposalExpires}: {date(p.expiresAt)}</p><p className="text-sm">{t.proposalNotice}</p><button className={button} disabled={busy} onClick={() => { if (window.confirm(`${t.confirmProposal}: ${p.date} ${p.time} (${p.timezone}) · ${p.location}?`)) action(`proposals/${p.proposalId}/confirm`); }}>{t.confirmProposal}</button></li>)}</ul></SectionCard>}
       {prefs && <SectionCard title={t.preferences}><form className="space-y-4" onSubmit={e => { e.preventDefault(); if (validateVoicePreferences(prefs)) { setError(t.invalid); return; } perform(() => saveVoicePreferences(voicePreferencePayload(prefs))); }}>
