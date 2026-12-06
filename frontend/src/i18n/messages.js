@@ -1258,6 +1258,14 @@ export const messages = {
   "The specialization exists, but no doctors are registered for it yet.": {
     "hi": "यह विशेषज्ञता मौजूद है, पर अभी इसके लिए कोई डॉक्टर पंजीकृत नहीं है।",
     "mr": "ही विशेषता आहे, पण अद्याप त्यासाठी कोणतेही डॉक्टर नोंदणीकृत नाहीत."
+  },
+  "Appointments per week": {
+    "hi": "प्रति सप्ताह अपॉइंटमेंट",
+    "mr": "दर आठवड्याच्या भेटी"
+  },
+  "Booked": {
+    "hi": "बुक",
+    "mr": "बुक केलेल्या"
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }

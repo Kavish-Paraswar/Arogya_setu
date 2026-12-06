@@ -8,6 +8,7 @@ import AdminShell from './AdminShell';
 import { label, value } from './AdminListPage';
 import StatCard from '../../components/StatCard';
 import AdminInsights from '../../components/AdminInsights';
+import TrendChart from '../../components/TrendChart';
 const summaryPath = key => {
   if (key.endsWith('Rate') || key === 'rateDenominator') return 'appointments';
   if (key === 'pendingOverSevenDays') return 'doctors?verificationStatus=pending';
@@ -29,6 +30,7 @@ export default function AdminOverviewPage({ reports=false }) {
     {reports && <div className="flex gap-4"><label><LocalizedText text="From" /><input className="block rounded border p-2" type="date" value={from} onChange={e=>setFrom(e.target.value)} /></label><label><LocalizedText text="To" /><input className="block rounded border p-2" type="date" value={to} onChange={e=>setTo(e.target.value)} /></label></div>}
     {error ? <p role="alert" className="rounded bg-rose-50 p-4 text-rose-700">{error}</p> : !data ? <p><LocalizedText text="Loading summary…" /></p> : <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Object.entries(data).filter(([,v])=>typeof v==='number').map(([key,v])=><Link key={key} to={`/admin/${summaryPath(key)}`}><StatCard icon={Activity} label={label(key)} value={key.endsWith('Rate')?`${v.toFixed(1)}%`:key.endsWith('Amount')?`₹${v.toFixed(2)}`:v} /></Link>)}</div>
+      {data.trends && <TrendChart trends={data.trends} />}
       <p className="text-sm text-slate-600">{data.metricNotes}</p><section className="rounded-lg border bg-white p-5"><h2 className="mb-3 text-lg font-semibold"><LocalizedText text="Specialization summary" /></h2>{data.bySpecialization.length ? data.bySpecialization.map(s=><p key={s.name}>{s.name}: {s.doctors} doctors</p>) : <p><LocalizedText text="No doctors registered." /></p>}</section>
       {reports && <section className="rounded-lg border bg-white p-5"><h2 className="text-lg font-semibold"><LocalizedText text="Village schedule counts" /></h2>{data.byVillage?.length ? data.byVillage.map((v,i)=><p key={i}>{v.village || 'Not provided'}: {v.schedules}</p>) : <p><LocalizedText text="No schedules match this period." /></p>}<p className="mt-3 text-sm text-slate-500">Account totals use registration dates; appointments and invoices use consultation dates; schedules use visit dates. Total medical records is all-time; medical records in range use visit dates.</p></section>}
       {reports && <AdminInsights />}

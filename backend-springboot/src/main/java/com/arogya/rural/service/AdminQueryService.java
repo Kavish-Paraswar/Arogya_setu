@@ -132,7 +132,26 @@ public class AdminQueryService {
         result.put("rateDenominator",total);
         result.put("pendingOverSevenDays",em.createQuery("select count(d) from Doctor d where d.verificationStatus='pending' and d.verificationSubmittedAt<:cutoff",Long.class).setParameter("cutoff",LocalDateTime.now().minusDays(7)).getSingleResult());
         result.put("metricNotes","Rates use all booked/completed/cancelled appointments in the selected consultation-date range. Pending-over-seven-days is current, submitted queue age; total medical record count is all-time; medical records in range use visit dates.");
+        result.put("trends",weeklyTrends());
         return result;
+    }
+    static final int TREND_WEEKS=12;
+    /** Appointments per consultation week for the last 12 weeks including this one, split by status. Additive, read-only. */
+    Map<String,Object> weeklyTrends() {
+        LocalDate thisWeek=clinicTime.today().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        LocalDate start=thisWeek.minusWeeks(TREND_WEEKS-1);
+        long[] booked=new long[TREND_WEEKS],completed=new long[TREND_WEEKS],cancelled=new long[TREND_WEEKS];
+        List<Object[]> rows=em.createQuery("select a.appointmentDate,a.status,count(a) from Appointment a where a.appointmentDate between :from and :to group by a.appointmentDate,a.status",Object[].class)
+                .setParameter("from",start).setParameter("to",thisWeek.plusDays(6)).getResultList();
+        for(Object[] row:rows) {
+            int week=(int)java.time.temporal.ChronoUnit.WEEKS.between(start,((LocalDate)row[0]).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)));
+            long n=((Number)row[2]).longValue();
+            switch(String.valueOf(row[1])) { case "COMPLETED" -> completed[week]+=n; case "CANCELLED" -> cancelled[week]+=n; default -> booked[week]+=n; }
+        }
+        List<String> weeks=new ArrayList<>(); for(int i=0;i<TREND_WEEKS;i++) weeks.add(start.plusWeeks(i).toString());
+        Map<String,Object> trends=new LinkedHashMap<>();
+        trends.put("weeks",weeks); trends.put("booked",booked); trends.put("completed",completed); trends.put("cancelled",cancelled);
+        return trends;
     }
     private Long medicalRecordsInRange(LocalDate from,LocalDate to) {
         if(from==null && to==null) return null;
