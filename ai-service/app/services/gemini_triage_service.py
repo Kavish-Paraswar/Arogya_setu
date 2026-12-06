@@ -1,13 +1,11 @@
-import asyncio
 import json
 import logging
 from functools import lru_cache
 
 from google import genai
-from google.genai import errors
-from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
+from app.services.gemini_client import GeminiUnavailable, generate_json, log_unavailable, shared_client
 from app.prompts.triage_prompt import TRIAGE_SYSTEM_PROMPT
 from app.services.red_flags import EMERGENCY_REASON, EMERGENCY_RECOMMENDATION, detect_red_flags
 from app.schemas.triage import TRIAGE_RESPONSE_SCHEMA, TriageRequest, TriageResponse, Urgency
@@ -33,18 +31,9 @@ class GeminiTriageService:
             return self._safe_fallback(request.allowedSpecializations, request.language)
 
         try:
-            response = await asyncio.wait_for(
-                self._gemini_response(request, red_flags),
-                timeout=self.settings.gemini_timeout_seconds,
-            )
-        except (ValidationError, ValueError) as exception:
-            logger.warning("Gemini triage returned invalid structured output: %s", exception)
-            return self._safe_fallback(request.allowedSpecializations, request.language)
-        except asyncio.TimeoutError:
-            logger.warning("Gemini triage timed out after %s seconds", self.settings.gemini_timeout_seconds)
-            return self._safe_fallback(request.allowedSpecializations, request.language)
-        except errors.APIError as exception:
-            logger.warning("Gemini triage API error %s: %s", exception.code, exception.message)
+            response = await self._gemini_response(request, red_flags)
+        except GeminiUnavailable as failure:
+            log_unavailable("triage", failure, "using safe fallback")
             return self._safe_fallback(request.allowedSpecializations, request.language)
         except Exception as exception:
             logger.warning("Gemini triage request failed; using safe fallback: %s", exception)
@@ -53,21 +42,16 @@ class GeminiTriageService:
         return self._validated_or_fallback(response, request.allowedSpecializations, request.language)
 
     async def _gemini_response(self, request: TriageRequest, red_flags: list[str] | None = None) -> TriageResponse:
-        interaction = await self.client.aio.interactions.create(
+        return await generate_json(
+            self.client,
             model=self.settings.gemini_model,
+            system=TRIAGE_SYSTEM_PROMPT,
             input=self._build_user_prompt(request, red_flags),
-            system_instruction=TRIAGE_SYSTEM_PROMPT,
-            response_format={
-                "type": "text",
-                "mime_type": "application/json",
-                "schema": TRIAGE_RESPONSE_SCHEMA,
-            },
+            schema=TRIAGE_RESPONSE_SCHEMA,
+            model_cls=TriageResponse,
+            timeout=self.settings.gemini_timeout_seconds,
+            label="triage",
         )
-
-        output_text = getattr(interaction, "output_text", None)
-        if output_text:
-            return TriageResponse.model_validate_json(output_text)
-        raise ValueError("Gemini returned an empty triage response.")
 
     @staticmethod
     def _apply_red_flags(response: TriageResponse, red_flags: list[str], language: str) -> TriageResponse:
@@ -151,7 +135,7 @@ class GeminiTriageService:
     @property
     def client(self) -> genai.Client:
         if self._client is None:
-            self._client = genai.Client(api_key=self.settings.gemini_api_key)
+            self._client = shared_client(self.settings.gemini_api_key)
         return self._client
 
 
