@@ -4,259 +4,306 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Bell,
-  Bot,
   CalendarCheck,
-  FileText,
+  Clock3,
+  FileHeart,
   Languages,
   MapPin,
+  Phone,
   Pill,
-  Route,
   ShieldCheck,
   Sparkles,
-  Stethoscope,
-  UserRoundCheck
+  Stethoscope
 } from 'lucide-react';
 import Brand from '../components/Brand';
 import Button from '../components/Button';
-import Card from '../components/Card';
 import LanguageSelector from '../components/LanguageSelector';
+import { CalendarMotif, RouteMotif, VillageMotif } from '../components/Motifs';
 import { useLocale } from '../state/LocaleContext';
 import heroImage from '../assets/rural-care-hero.png';
 
-const problems = [
-  {
-    icon: Route,
-    title: 'Long travel without clear information',
-    text: 'Patients may travel 20-30 km because the village visit schedule did not reach them in time.'
-  },
-  {
-    icon: CalendarCheck,
-    title: 'Doctor visits change dynamically',
-    text: 'Doctors decide village, date, and time based on local needs. A fixed weekly timetable is not enough.'
-  },
-  {
-    icon: Bell,
-    title: 'Village schedules need direct communication',
-    text: 'Arogya Rural lets doctors publish village visits so patients can discover care closer to home.'
-  }
-];
+const T = ({ children }) => <LocalizedText text={children} />;
 
 const steps = [
-  { title: 'Register Your Village', text: 'Select state, district, taluka, and village during patient registration.' },
-  { title: 'Find Doctor Visits', text: 'See doctors who have published upcoming visits for your village.' },
-  { title: 'Book Appointment', text: 'Choose an open slot and confirm your appointment from your phone.' }
+  { day: '1', title: 'Register Your Village', text: 'Pick your state, district, taluka and village once, when you sign up.' },
+  { day: '2', title: 'Find Doctor Visits', text: 'See which doctors have posted a visit to your village, with the date and hours.' },
+  { day: '3', title: 'Book Appointment', text: 'Choose an open slot and confirm it from your phone. No queue at the gate.' }
 ];
 
-const features = [
-  { icon: MapPin, title: 'Village Doctor Schedule', text: 'Village-wise availability with date, start time, and end time.' },
-  { icon: CalendarCheck, title: 'Easy Appointment Booking', text: 'Patients book only from real open doctor slots.' },
-  { icon: FileText, title: 'Medical Records', text: 'Consultation notes remain linked to patient and doctor profiles.' },
-  { icon: Pill, title: 'Digital Prescriptions', text: 'Prescriptions stay attached to medical records for later access.' },
-  { icon: Bell, title: 'Notifications', text: 'Users can receive appointment and record updates.' },
-  { icon: Languages, title: 'Multilingual Ready', text: 'Interface structure supports English, Hindi, and Marathi expansion.' }
+const smallFeatures = [
+  { icon: FileHeart, title: 'Medical Records', text: 'Visit notes stay with your profile, so the next doctor can read what happened last time.' },
+  { icon: Bell, title: 'Notifications', text: 'Bookings, changes and new records show up as updates you can read later.' },
+  { icon: Languages, title: 'Your language', text: 'Use the app in English, Hindi or Marathi, and switch at any time.' },
+  { icon: ShieldCheck, title: 'Checked doctors', text: 'Doctors can publish visits only after an administrator reviews their registration.' }
 ];
 
-const aiFeatures = [
-  'AI Symptom Assistant',
-  'Multilingual Health Assistant',
-  'Smart Doctor Recommendation',
-  'Prescription Explanation'
-];
+function PostedNotice() {
+  return (
+    <div className="relative w-[17rem] rotate-[-1.5deg] rounded-lg border border-line bg-paper-raised p-4 shadow-soft">
+      <span aria-hidden="true" className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-turmeric-400 ring-4 ring-paper" />
+      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-slate-500"><T>Village visit notice</T></p>
+      <p className="mt-2 font-display text-lg font-semibold leading-snug text-slate-950"><T>General physician visiting</T></p>
+      <dl className="mt-3 space-y-1.5 text-sm text-slate-700">
+        <div className="flex items-center gap-2"><dt className="sr-only"><T>Where</T></dt><MapPin size={15} className="text-field-700" aria-hidden="true" /><dd><T>Village health centre</T></dd></div>
+        <div className="flex items-center gap-2"><dt className="sr-only"><T>When</T></dt><Clock3 size={15} className="text-field-700" aria-hidden="true" /><dd><T>Thursday, 10:00 am – 1:00 pm</T></dd></div>
+      </dl>
+      <div className="mt-3 flex items-center justify-between border-t border-dashed border-line pt-3">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-success-700"><span className="h-1.5 w-1.5 rounded-full bg-success-600" aria-hidden="true" /><T>Open slots</T></span>
+        <span className="text-[0.7rem] text-slate-500"><T>Example of a posted visit</T></span>
+      </div>
+    </div>
+  );
+}
+
+function ScheduleFragment() {
+  return (
+    <div aria-hidden="true" className="space-y-2.5">
+      {[
+        ['Mon', '12', '9:00 am – 12:00 pm', 'Open slots'],
+        ['Thu', '15', '10:00 am – 1:00 pm', 'Open slots'],
+        ['Sat', '17', '2:00 pm – 4:00 pm', 'Fully Booked']
+      ].map(([dow, date, time, state]) => (
+        <div key={date} className="flex items-center gap-3 rounded-lg border border-line bg-white p-3">
+          <div className="flex w-11 shrink-0 flex-col items-center rounded-md bg-paper-sunken py-1">
+            <span className="text-[0.65rem] font-semibold uppercase text-slate-500"><T>{dow}</T></span>
+            <span className="font-display text-lg font-semibold leading-none text-slate-950">{date}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-900"><T>General physician visiting</T></p>
+            <p className="text-xs text-slate-500">{time}</p>
+          </div>
+          <span className={`rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${state === 'Open slots' ? 'bg-success-50 text-success-700' : 'bg-paper-sunken text-slate-500'}`}><T>{state}</T></span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PrescriptionFragment() {
+  return (
+    <div aria-hidden="true" className="rounded-lg border border-line bg-white p-4">
+      <div className="flex items-center justify-between border-b border-dashed border-line pb-2">
+        <p className="font-display text-base font-semibold text-slate-950">℞</p>
+        <p className="text-xs text-slate-500"><T>After the visit</T></p>
+      </div>
+      {[
+        ['Paracetamol 500 mg', 'One tablet after food · morning and night · 3 days'],
+        ['ORS sachet', 'One sachet in one litre of water · sip through the day']
+      ].map(([name, dose]) => (
+        <div key={name} className="flex gap-3 py-2.5">
+          <Pill size={16} className="mt-0.5 shrink-0 text-brand-600" />
+          <div>
+            <p className="text-sm font-semibold text-slate-900">{name}</p>
+            <p className="text-xs leading-5 text-slate-600"><T>{dose}</T></p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function LandingPage() {
   const { t } = useLocale();
 
   return (
-    <div className="min-h-screen bg-[#fbf8f1] text-slate-950">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-[#fbf8f1]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <Brand />
-          <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-700 md:flex">
-            <a href="#problem" className="hover:text-brand-800">Problem</a>
-            <a href="#how" className="hover:text-brand-800">How it works</a>
-            <a href="#features" className="hover:text-brand-800">Features</a>
+    <div className="min-h-screen bg-paper text-slate-950">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:shadow-soft"><T>Skip to content</T></a>
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <Link to="/" aria-label="Arogya Rural home" className="min-w-0"><Brand /></Link>
+          <nav aria-label="Sections" className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
+            <a href="#problem" className="hover:text-brand-800"><T>Why</T></a>
+            <a href="#how" className="hover:text-brand-800"><T>How it works</T></a>
+            <a href="#features" className="hover:text-brand-800"><T>Features</T></a>
             <a href="#ai" className="hover:text-brand-800">AI</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <div className="hidden sm:block">
-              <LanguageSelector compact />
-            </div>
-            <Button as={Link} to="/login" variant="secondary" size="sm"> <LocalizedText text="Login" /> </Button>
-            <Button as={Link} to="/register" size="sm" className="hidden sm:inline-flex"> <LocalizedText text="Register" /> </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            <LanguageSelector compact />
+            <Button as={Link} to="/login" variant="secondary" size="sm"> <T>Login</T> </Button>
+            <Button as={Link} to="/register" size="sm" className="hidden sm:inline-flex"> <T>Register</T> </Button>
           </div>
         </div>
       </header>
 
-      <main>
-        <section className="overflow-hidden">
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:py-16">
-            <div className="flex min-w-0 flex-col justify-center">
-              <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-md bg-field-50 px-3 py-2 text-sm font-semibold text-field-700">
-                <Stethoscope size={16} aria-hidden="true" />
-                Modern healthcare reaching rural India
-              </p>
-              <h1 className="max-w-[12ch] break-words font-display text-4xl font-semibold leading-tight text-slate-950 sm:max-w-none sm:text-5xl lg:text-6xl">
+      <main id="main">
+        {/* Hero */}
+        <section className="relative overflow-hidden">
+          <div className="medical-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:pb-20 lg:pt-16">
+            <div className="min-w-0">
+              <p className="eyebrow"><T>A notice board for village doctor visits</T></p>
+              <h1 className="mt-4 font-display text-[2.4rem] font-semibold leading-[1.08] text-slate-950 sm:text-5xl lg:text-[3.6rem]">
                 {t.heroTitle}
               </h1>
-              <p className="mt-5 max-w-[31ch] text-base leading-7 text-slate-700 sm:max-w-xl sm:text-lg">{t.heroText}</p>
-              <div className="mt-7 flex w-full max-w-[calc(100vw-2rem)] flex-col gap-3 sm:max-w-none sm:flex-row">
-                <Button as={Link} to="/register" size="lg" icon={MapPin}> <LocalizedText text="Find a Doctor" /> </Button>
-                <Button as={Link} to="/login" variant="secondary" size="lg" icon={Stethoscope}> <LocalizedText text="Doctor Login" /> </Button>
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-700 sm:text-lg">{t.heroText}</p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Button as={Link} to="/register" size="lg" icon={MapPin}> <T>Find a Doctor</T> </Button>
+                <Button as={Link} to="/login" variant="secondary" size="lg" icon={Stethoscope}> <T>Doctor Login</T> </Button>
               </div>
-              <div className="mt-8 grid w-full max-w-[calc(100vw-2rem)] gap-3 sm:max-w-none sm:grid-cols-3">
-                {[
-                  ['Village visits', 'Dynamic schedules'],
-                  ['Appointments', 'Real open slots'],
-                  ['Records', 'Secure access']
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-                    <p className="text-sm font-semibold text-slate-950">{label}</p>
-                    <p className="mt-1 text-sm text-slate-600">{value}</p>
-                  </div>
+              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
+                {['Visits posted by the doctors themselves', 'Book only real open slots', 'Records stay with you'].map((item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-turmeric-400" aria-hidden="true" />
+                    <T>{item}</T>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
 
             <div className="relative min-w-0">
               <img
                 src={heroImage}
                 alt="Doctor visiting a rural village community health camp"
-                className="aspect-[16/10] w-full rounded-lg object-cover shadow-card"
+                className="aspect-[4/3] w-full rounded-panel object-cover object-[50%_40%] ring-1 ring-line sm:aspect-[16/11]"
               />
-              <Card className="absolute bottom-4 left-4 hidden max-w-sm p-4 sm:block">
-                <p className="flex items-center gap-2 text-sm font-semibold text-brand-800">
-                  <MapPin size={16} aria-hidden="true" />
-                  Village visit published
-                </p>
-                <p className="mt-2 text-sm text-slate-700">
-                  Patients see the doctor visit in their village before travelling.
-                </p>
-              </Card>
-            </div>
-          </div>
-        </section>
-
-        <section id="problem" className="border-y border-slate-200 bg-white">
-          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-brand-700">The rural healthcare gap</p>
-              <h2 className="mt-2 font-display text-3xl font-semibold text-slate-950">
-                Patients should not travel far just to discover the doctor is not visiting today.
-              </h2>
-            </div>
-            <div className="mt-7 grid gap-4 md:grid-cols-3">
-              {problems.map((item) => (
-                <Card key={item.title} className="p-5">
-                  <item.icon size={24} className="text-earth-500" aria-hidden="true" />
-                  <h3 className="mt-4 font-semibold text-slate-950">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{item.text}</p>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="how" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
-            <div>
-              <p className="text-sm font-semibold text-brand-700">How Arogya Rural works</p>
-              <h2 className="mt-2 font-display text-3xl font-semibold text-slate-950">
-                Village first. Appointment second. Records always available.
-              </h2>
-              <p className="mt-4 text-sm leading-6 text-slate-700">
-                The location hierarchy is not a side field. It is the core of the patient experience.
-              </p>
-            </div>
-            <div className="grid gap-4 md:grid-cols-3">
-              {steps.map((step, index) => (
-                <Card key={step.title} className="p-5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-700 text-sm font-semibold text-white">
-                    {index + 1}
-                  </span>
-                  <h3 className="mt-4 font-semibold text-slate-950">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{step.text}</p>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="features" className="bg-[#f4f5ec]">
-          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-brand-700">Platform features</p>
-              <h2 className="mt-2 font-display text-3xl font-semibold text-slate-950">
-                Built for village visits, not generic hospital queues.
-              </h2>
-            </div>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map((item) => (
-                <Card key={item.title} className="p-5">
-                  <item.icon size={23} className="text-brand-700" aria-hidden="true" />
-                  <h3 className="mt-4 font-semibold text-slate-950">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{item.text}</p>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="ai" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <div className="rounded-lg border border-brand-100 bg-brand-900 p-6 text-white shadow-card md:p-8">
-            <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-              <div>
-                <p className="flex items-center gap-2 text-sm font-semibold text-earth-200">
-                  <Sparkles size={17} aria-hidden="true" />
-                  Smarter Healthcare Assistance
-                </p>
-                <h2 className="mt-3 font-display text-3xl font-semibold">AI support for clearer healthcare choices</h2>
-                <p className="mt-4 text-sm leading-6 text-brand-50">
-                  AI assistance can help patients understand options and find appropriate care. It does not replace
-                  professional medical diagnosis.
-                </p>
+              <div className="relative z-10 mx-auto -mt-10 w-fit sm:absolute sm:-bottom-8 sm:left-6 sm:mt-0">
+                <PostedNotice />
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {aiFeatures.map((item) => (
-                  <div key={item} className="rounded-lg border border-white/15 bg-white/10 p-4">
-                    <Bot size={20} className="text-earth-200" aria-hidden="true" />
-                    <p className="mt-3 font-semibold">{item}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Problem */}
+        <section id="problem" className="scroll-mt-20 border-y border-line bg-paper-raised">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:items-center">
+            <div>
+              <p className="eyebrow"><T>The rural healthcare gap</T></p>
+              <h2 className="mt-3 font-display text-3xl font-semibold leading-tight text-slate-950 sm:text-[2.6rem]">
+                <T>Nobody should travel 20–30 km to learn the doctor is not coming today.</T>
+              </h2>
+              <div className="relative mt-8 rounded-panel bg-paper-sunken px-4 pb-3 pt-6">
+                <RouteMotif className="h-auto w-full text-brand-700" />
+                <div className="mt-1 flex justify-between text-xs font-semibold text-slate-600">
+                  <span><T>Your village</T></span>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-earth-700 ring-1 ring-line">20–30 km</span>
+                  <span><T>Nearest clinic</T></span>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-6 text-base leading-7 text-slate-700">
+              <p><T>Doctors who serve villages choose the place, day and hours as local needs change. A fixed weekly timetable cannot keep up.</T></p>
+              <p><T>When that news travels by word of mouth, people lose a day's work and money on the road. Arogya Rural lets the doctor post the visit, so the village sees it first.</T></p>
+            </div>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">
+          <div className="max-w-2xl">
+            <p className="eyebrow"><T>How Arogya Rural works</T></p>
+            <h2 className="mt-3 font-display text-3xl font-semibold leading-tight text-slate-950">
+              <T>Village first. Appointment second. Records always available.</T>
+            </h2>
+          </div>
+          <ol className="relative mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
+            <span aria-hidden="true" className="absolute left-6 top-6 hidden h-px w-[calc(100%-3rem)] border-t-2 border-dashed border-brand-200 md:block" />
+            {steps.map((step) => (
+              <li key={step.day} className="relative flex gap-4 md:block">
+                <span className="relative z-10 inline-flex rounded-xl bg-paper p-0.5">
+                  <CalendarMotif day={step.day} className="h-12 w-12 text-brand-700" />
+                </span>
+                <div className="md:mt-5">
+                  <h3 className="text-lg font-semibold text-slate-950"><T>{step.title}</T></h3>
+                  <p className="mt-1.5 text-sm leading-6 text-slate-600"><T>{step.text}</T></p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Features bento */}
+        <section id="features" className="scroll-mt-20 bg-paper-sunken">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="eyebrow"><T>Platform features</T></p>
+              <h2 className="mt-3 font-display text-3xl font-semibold leading-tight text-slate-950">
+                <T>Built for village visits, not generic hospital queues.</T>
+              </h2>
+            </div>
+            <div className="mt-10 grid gap-4 md:grid-cols-6">
+              <article className="surface p-6 md:col-span-3 md:row-span-2">
+                <CalendarCheck size={22} className="text-brand-700" aria-hidden="true" />
+                <h3 className="mt-3 text-lg font-semibold text-slate-950"><T>Village Doctor Schedule</T></h3>
+                <p className="mt-1 text-sm leading-6 text-slate-600"><T>Each visit shows the village, the date and the hours. Full days are marked so nobody makes the trip for nothing.</T></p>
+                <div className="mt-5"><ScheduleFragment /></div>
+              </article>
+              <article className="surface p-6 md:col-span-3 md:row-span-2">
+                <Pill size={22} className="text-brand-700" aria-hidden="true" />
+                <h3 className="mt-3 text-lg font-semibold text-slate-950"><T>Digital Prescriptions</T></h3>
+                <p className="mt-1 text-sm leading-6 text-slate-600"><T>The doctor writes the medicine and the dose once. You can read it again at home, or print it for the chemist.</T></p>
+                <div className="mt-5"><PrescriptionFragment /></div>
+              </article>
+              {smallFeatures.map((item) => (
+                <article key={item.title} className="rounded-lg border border-line bg-paper-raised p-5 md:col-span-3 lg:col-span-3 xl:col-span-3">
+                  <div className="flex items-start gap-3">
+                    <item.icon size={20} className="mt-0.5 shrink-0 text-brand-700" aria-hidden="true" />
+                    <div>
+                      <h3 className="font-semibold text-slate-950"><T>{item.title}</T></h3>
+                      <p className="mt-1 text-sm leading-6 text-slate-600"><T>{item.text}</T></p>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
-            <div className="mt-6 rounded-md border border-earth-200/40 bg-earth-100/10 p-4 text-sm leading-6 text-brand-50">
-              {t.aiSafety}
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="border-t border-slate-200 bg-white">
-          <div className="mx-auto grid max-w-7xl gap-6 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
+        {/* AI */}
+        <section id="ai" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">
+          <div className="overflow-hidden rounded-panel bg-brand-950 text-white">
+            <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_0.9fr]">
+              <div>
+                <p className="flex items-center gap-2 text-sm font-semibold text-turmeric-100">
+                  <Sparkles size={17} aria-hidden="true" /> <T>Smarter Healthcare Assistance</T>
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-semibold leading-tight"><T>AI support for clearer healthcare choices</T></h2>
+                <p className="mt-4 max-w-xl text-sm leading-6 text-brand-100">
+                  <T>Describe how you feel in your own words. The assistant suggests how urgent it sounds and which kind of doctor to see. It does not diagnose.</T>
+                </p>
+                <p className="mt-6 rounded-lg border border-white/15 bg-white/5 p-4 text-sm leading-6 text-brand-50">{t.aiSafety}</p>
+              </div>
+              <div className="flex flex-col justify-between gap-4 rounded-lg bg-danger-700 p-6">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80"><T>Emergency</T></p>
+                  <p className="mt-2 font-display text-2xl font-semibold leading-snug"><T>Chest pain, trouble breathing or someone unconscious? Call 108 now.</T></p>
+                  <p className="mt-2 text-sm leading-6 text-white/85"><T>Do not wait for an app or an appointment.</T></p>
+                </div>
+                <a href="tel:108" className="inline-flex h-12 w-fit items-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-danger-700 hover:bg-danger-50">
+                  <Phone size={18} aria-hidden="true" /> <T>Call 108</T>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Doctor CTA */}
+        <section className="bg-earth-700 text-white">
+          <div className="mx-auto grid max-w-6xl gap-6 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
             <div>
-              <p className="flex items-center gap-2 text-sm font-semibold text-brand-700">
-                <UserRoundCheck size={17} aria-hidden="true" />
-                Are you a doctor serving rural communities?
-              </p>
-              <h2 className="mt-2 font-display text-3xl font-semibold text-slate-950">
-                Publish village visits directly and help patients know when healthcare is coming closer to them.
+              <p className="text-sm font-semibold text-earth-100"><T>Are you a doctor serving rural communities?</T></p>
+              <h2 className="mt-2 max-w-3xl font-display text-2xl font-semibold leading-snug sm:text-3xl">
+                <T>Post your village visits yourself, and let patients know the day care comes closer.</T>
               </h2>
             </div>
-            <Button as={Link} to="/register" variant="warm" size="lg" icon={ArrowRight}>
-              Join as Doctor
-            </Button>
+            <Link to="/register" className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-earth-700 hover:bg-earth-50">
+              <T>Join as Doctor</T> <ArrowRight size={18} aria-hidden="true" />
+            </Link>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-[#fbf8f1]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="flex items-center gap-3">
+      <footer className="bg-paper">
+        <VillageMotif className="mx-auto h-12 w-full max-w-6xl px-4 text-line-strong sm:px-6" />
+        <div className="mx-auto grid max-w-6xl gap-6 border-t border-line px-4 py-8 text-sm text-slate-600 sm:px-6 md:grid-cols-[1fr_auto]">
+          <div className="space-y-3">
             <Brand />
+            <p className="max-w-xl leading-6">{t.aiSafety}</p>
           </div>
-          <p className="max-w-xl">
-            <ShieldCheck size={16} className="mr-1 inline text-brand-700" aria-hidden="true" />
-            Arogya Rural supports doctor-published schedules, secure records, and role-based access.
-          </p>
+          <div className="flex flex-wrap items-center gap-4 md:justify-end">
+            <Link to="/login" className="font-semibold text-slate-800 hover:text-brand-700"><T>Login</T></Link>
+            <Link to="/register" className="font-semibold text-slate-800 hover:text-brand-700"><T>Register</T></Link>
+            <LanguageSelector />
+          </div>
         </div>
       </footer>
     </div>
