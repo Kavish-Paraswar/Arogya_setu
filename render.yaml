@@ -58,6 +58,19 @@ services:
       # Must equal AI_SERVICE_SHARED_SECRET on the AI service. Set the same random value on both.
       - key: AI_SERVICE_SHARED_SECRET
         sync: false
+      # Opt-in features; switch one to true to enable it. See README "Optional Features".
+      - key: FEATURE_EXPLAIN_ENABLED
+        value: false
+      - key: FEATURE_PREVISIT_SUMMARY_ENABLED
+        value: false
+      - key: FEATURE_NO_SHOW_ENABLED
+        value: false
+      - key: FEATURE_DEMAND_FORECAST_ENABLED
+        value: false
+      - key: FEATURE_TRIAGE_TRENDS_ENABLED
+        value: false
+      - key: FEATURE_ALLERGY_CHECK_ENABLED
+        value: false
 
   - type: web
     name: arogya-rural-ai-shwet0007

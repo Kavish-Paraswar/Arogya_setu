@@ -456,6 +456,11 @@ Base path:
 - `POST /ai/voice/transcribe`
 - `POST /ai/follow-up/analyze`
 - `POST /ai/follow-up/reminders`
+- `POST /ai/explain` (opt-in, patients)
+- `GET /ai/appointments/{id}/summary` (opt-in, doctors)
+- `GET /admin/insights/no-show`, `GET /admin/forecast/villages`, `GET /admin/insights/triage-trends` (opt-in, admins)
+- `GET /features` (which opt-in features are on)
+- `GET /specializations` (public list for forms)
 
 See [docs/api.md](docs/api.md) for the API reference.
 
@@ -468,6 +473,49 @@ See [docs/api.md](docs/api.md) for the API reference.
 - Patients can only access their own appointments, records, prescriptions, and notifications.
 - Doctors can only access their own appointment queue and records.
 - Appointment booking and rescheduling require real availability slots.
+- The backend authenticates to the AI service with a shared secret header (`X-AI-Service-Key`) when `AI_SERVICE_SHARED_SECRET` is set on both services. Set it in production.
+- With `APP_REQUIRE_STRONG_SECRETS=true` the backend refuses to start with a missing or default `JWT_SECRET`.
+- Symptom text is screened by a deterministic emergency red-flag list (English, Hindi, Marathi and romanised Hindi) before and after the AI model, so emergencies are flagged even when Gemini is unavailable.
+- Only clinical text is sent to Gemini; record Q&A, summaries and explanations do not include patient or doctor names.
+- Known limitation: the browser keeps the login token in `localStorage`, so a cross-site scripting bug could read it. A future change could move it to an `HttpOnly`, `Secure`, `SameSite` cookie with CSRF protection; that needs coordinated backend and frontend changes and is not done yet. Until then, keep a strict Content Security Policy on the static site and avoid rendering untrusted HTML.
+
+## Optional Features
+
+These are switched off by default; the application behaves exactly as before until you turn one on. Set the environment variable on the backend (API) service to `true` and restart. While a feature is off its endpoints answer 404 and its screens stay hidden.
+
+| Variable | What it adds | Who sees it | Notes |
+| --- | --- | --- | --- |
+| `FEATURE_EXPLAIN_ENABLED` | "Explain in my language" on records and prescriptions, with read aloud | Patients | Needs `GEMINI_API_KEY`. Sends only the diagnosis, treatment, medicines and dosage text. |
+| `FEATURE_PREVISIT_SUMMARY_ENABLED` | Short history summary in the doctor's Complete Visit panel | Doctors | Loads only when the doctor asks. Falls back to a list of the latest entries without Gemini. |
+| `FEATURE_NO_SHOW_ENABLED` | Risk that upcoming appointments are missed | Admins (Reports) | Logistic regression on de-identified history, or simple rules below 50 past appointments. Past appointments still marked booked count as missed. Display only: no calls or messages. |
+| `FEATURE_DEMAND_FORECAST_ENABLED` | Expected appointments per village for the next weeks versus published slots | Admins (Reports) | Holt's linear trend over 12 weeks, computed in the backend. |
+| `FEATURE_TRIAGE_TRENDS_ENABLED` | Weekly symptom-check counts by village and specialty with unusual-week alerts | Admins (Reports) | Starts recording anonymous rows (date, village, specialty, urgency, language) in `triage_events`; no names or symptom text. Patients see a notice in the symptom checker. |
+| `FEATURE_ALLERGY_CHECK_ENABLED` | Allergies field in the patient profile and warnings in the visit form | Patients, doctors | Deterministic check against a curated list in `frontend/src/data/allergyCrossReactions.js`. Never blocks saving. |
+
+All AI output is advisory and is never written to records, prescriptions or appointments without a clinician acting on it.
+
+## Configuration Reference
+
+Settings added by the improvement work. Defaults keep the previous behaviour unless stated.
+
+| Service | Variable | Default | Purpose |
+| --- | --- | --- | --- |
+| Backend and AI | `AI_SERVICE_SHARED_SECRET` | empty (no check) | Shared secret for backend to AI service calls. Set the same random value on both services in production. |
+| AI | `AI_SERVICE_EXPOSE_DOCS` | `true` | Set `false` to hide `/docs` and `/openapi.json`. |
+| AI | `RAG_EMBEDDING_OFFLINE` | `true` | `false` lets the embedding model download once (Render sets `false`). |
+| AI | `RAG_CHUNK_CHARS` | `0` (off) | Split long records into chunks of about this many characters. |
+| AI | `RAG_MIN_SCORE` | `0` (off) | Drop weak dense matches below this cosine score. |
+| AI | `RAG_HYBRID` | `false` | Combine dense and BM25 keyword ranking. |
+| AI | `PRESCRIPTION_OCR_ENGINE` | `tesseract` | `gemini` reads the image with Gemini; `auto` tries Gemini then Tesseract. |
+| AI | `OCR_TESSERACT_LANGS` | `eng` | For example `eng+hin+mar` when those Tesseract packs are installed. |
+| AI | `VOICE_INITIAL_PROMPT_ENABLED` | `false` | Prime Whisper with common symptom words. |
+| Backend | `APP_TIMEZONE` | `Asia/Kolkata` | Clinic time zone for "today" and past-slot checks (previously the server's zone). |
+| Backend | `APP_REQUIRE_STRONG_SECRETS` | `false` | `true` refuses to start with a missing or default JWT secret (Render sets `true`). |
+| Backend | `FEATURE_*_ENABLED` | `false` | See Optional Features. |
+
+Database changes are additive only: `backend-springboot/migrations/008_triage_events.sql` (new table) and `009_patient_allergies.sql` (nullable column). With `JPA_DDL_AUTO=update` they are applied automatically.
+
+Triage quality can be checked against the labelled cases in `ai-service/tests/eval/triage_cases.json`: the red-flag cases run in the normal test suite, and `python scripts/eval_triage.py` (from `ai-service`, with `GEMINI_API_KEY` set) scores the live model.
 
 ## Setup Instructions
 

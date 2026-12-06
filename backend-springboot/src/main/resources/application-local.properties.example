@@ -26,3 +26,18 @@ app.locations.import-csv=data/lgd_locations.csv
 ai.service.base-url=http://localhost:8000
 ai.service.connect-timeout=2s
 ai.service.read-timeout=12s
+# Must equal AI_SERVICE_SHARED_SECRET in ai-service/.env. Leave empty for local development only.
+ai.service.shared-secret=
+
+# Clinic wall-clock zone for appointment and slot date checks.
+app.timezone=Asia/Kolkata
+# true = refuse to start with a missing or default JWT secret (use true in production).
+app.require-strong-secrets=false
+
+# Opt-in features (all off by default; see README "Optional Features").
+features.explain-enabled=false
+features.previsit-summary-enabled=false
+features.no-show-enabled=false
+features.demand-forecast-enabled=false
+features.triage-trends-enabled=false
+features.allergy-check-enabled=false
