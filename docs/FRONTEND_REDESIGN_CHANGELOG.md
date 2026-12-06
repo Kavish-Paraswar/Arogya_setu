@@ -36,7 +36,7 @@ The concept is a village health notice board: warm paper and ink colours, Mukta 
 | Doctor | Dashboard with a "Today" timeline, a "now" marker and a "Start visit" action that opens the visit workspace; the assistants sit in a right rail. Verified doctors see their verification details collapsed. |
 | Admin | KPI cards link to filtered lists. Trend chart restyled (same SVG structure and table). Bar lists for specializations and villages. List pages have a filter panel, active-filter chips, a sticky table header, a dash for empty cells (with "Not provided" for screen readers) and clearer pagination. The review page is laid out in sections, with a sticky action bar. |
 | 404 | Route motif, the path that was opened, and a link back to the signed-in user's home. |
-| i18n | 166 new English strings, each with Hindi and Marathi. No existing key removed or renamed. |
+| i18n | 165 new English strings, each with Hindi and Marathi. No existing key removed or renamed. |
 
 Kept as they were: everything in `src/api`, the logic in `src/state` and `src/utils`, routes, feature-flag gating, form field names and values, what is submitted and when, AI call timing, and the voice screens (`CommunicationPage`, `SelfServiceCallPanel`, `AdminCallDashboard`, `VoiceOperations`, `VoiceMetrics`, `i18n/voice*`).
 
