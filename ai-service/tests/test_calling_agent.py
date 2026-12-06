@@ -49,3 +49,40 @@ class CallingAgentTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MultilingualUrgencyAndDateTests(unittest.TestCase):
+    def test_hindi_and_marathi_urgent_concerns_are_detected(self):
+        for text in ["मेरे पिता बेहोश हो गए", "सांस नहीं ले पा रहे", "छातीत दुखत आहे", "आजोबा बेशुद्ध झाले"]:
+            self.assertTrue(apparent_urgent_concern(text), text)
+
+    def test_routine_requests_are_not_urgent(self):
+        for text in ["मेरा अपॉइंटमेंट कब है", "क्लिनिकने कॉल करावा", "call me back", "i will attend", "stop calls"]:
+            self.assertFalse(apparent_urgent_concern(text), text)
+
+    def test_model_input_includes_india_date(self):
+        from datetime import datetime, timezone
+        # 20:00 UTC on 5 Dec is already 6 Dec (Sunday) in India.
+        payload = IntentModel._model_input("tomorrow please", {}, now=datetime(2026, 12, 5, 20, 0, tzinfo=timezone.utc))
+        self.assertEqual(payload["today"], "2026-12-06")
+        self.assertEqual(payload["weekday"], "Sunday")
+        self.assertEqual(payload["current_utterance"], "tomorrow please")
+        self.assertEqual(payload["latest_backend_result"], {})
+
+    def test_gemini_request_carries_today(self):
+        import json
+        from types import SimpleNamespace
+        captured = {}
+
+        class FakeInteractions:
+            async def create(self, **kwargs):
+                captured.update(kwargs)
+                return SimpleNamespace(steps=[])
+
+        config = AgentSettings(enabled=True, mode="gemini", secret="x" * 32, model="configured-model",
+                               gemini_api_key="synthetic", _env_file=None)
+        model = IntentModel(config)
+        model.client = SimpleNamespace(aio=SimpleNamespace(interactions=FakeInteractions()))
+        self.assertIsNone(asyncio.run(model.choose("next monday", {})))
+        self.assertIn("today", json.loads(captured["input"]))
+        self.assertIn("today value", captured["system_instruction"])
