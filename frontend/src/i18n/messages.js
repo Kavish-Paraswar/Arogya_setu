@@ -1610,6 +1610,158 @@ export const messages = {
   "Hide password": {
     "hi": "पासवर्ड छिपाएँ",
     "mr": "पासवर्ड लपवा"
+  },
+  "A doctor visit is posted for this day": {
+    "hi": "इस दिन डॉक्टर का दौरा प्रकाशित है",
+    "mr": "या दिवशी डॉक्टरांची भेट प्रकाशित आहे"
+  },
+  "Next 14 days in your village": {
+    "hi": "आपके गाँव में अगले 14 दिन",
+    "mr": "तुमच्या गावात पुढील 14 दिवस"
+  },
+  "Next for you": {
+    "hi": "आपके लिए आगे",
+    "mr": "तुमच्यासाठी पुढे"
+  },
+  "View appointment": {
+    "hi": "अपॉइंटमेंट देखें",
+    "mr": "अपॉइंटमेंट पाहा"
+  },
+  "Your appointment": {
+    "hi": "आपकी अपॉइंटमेंट",
+    "mr": "तुमची अपॉइंटमेंट"
+  },
+  "Your visit notes and prescriptions will appear here after a consultation.": {
+    "hi": "परामर्श के बाद आपके दौरे के नोट और पर्चे यहाँ दिखेंगे।",
+    "mr": "सल्ल्यानंतर तुमच्या भेटीच्या नोंदी आणि प्रिस्क्रिप्शन इथे दिसतील."
+  },
+  "items": {
+    "hi": "आइटम",
+    "mr": "बाबी"
+  },
+  "Your care, close to home": {
+    "hi": "आपकी देखभाल, घर के पास",
+    "mr": "तुमची काळजी, घराजवळ"
+  },
+  "Doctors visiting your village, your next appointment, and your records in one place.": {
+    "hi": "आपके गाँव आने वाले डॉक्टर, आपकी अगली अपॉइंटमेंट और आपके रिकॉर्ड एक ही जगह।",
+    "mr": "तुमच्या गावात येणारे डॉक्टर, तुमची पुढील अपॉइंटमेंट आणि तुमच्या नोंदी एकाच ठिकाणी."
+  },
+  "Recent records": {
+    "hi": "हाल के रिकॉर्ड",
+    "mr": "अलीकडील नोंदी"
+  },
+  "Shortcuts": {
+    "hi": "शॉर्टकट",
+    "mr": "शॉर्टकट"
+  },
+  "Ready": {
+    "hi": "तैयार",
+    "mr": "तयार"
+  },
+  "Request a keypad call": {
+    "hi": "कीपैड कॉल का अनुरोध करें",
+    "mr": "कीपॅड कॉलची विनंती करा"
+  },
+  "Village visits": {
+    "hi": "गाँव के दौरे",
+    "mr": "गावभेटी"
+  },
+  "Upcoming appointments": {
+    "hi": "आगामी अपॉइंटमेंट",
+    "mr": "आगामी अपॉइंटमेंट"
+  },
+  "Medical records": {
+    "hi": "चिकित्सा रिकॉर्ड",
+    "mr": "वैद्यकीय नोंदी"
+  },
+  "Unread notifications": {
+    "hi": "अपठित सूचनाएँ",
+    "mr": "न वाचलेल्या सूचना"
+  },
+  "Booked patient visits will appear here.": {
+    "hi": "बुक किए गए मरीज़ों के दौरे यहाँ दिखेंगे।",
+    "mr": "बुक केलेल्या रुग्णांच्या भेटी इथे दिसतील."
+  },
+  "Next patient": {
+    "hi": "अगला मरीज़",
+    "mr": "पुढील रुग्ण"
+  },
+  "Now": {
+    "hi": "अभी",
+    "mr": "आत्ता"
+  },
+  "Prescription": {
+    "hi": "पर्चा",
+    "mr": "प्रिस्क्रिप्शन"
+  },
+  "Start visit": {
+    "hi": "दौरा शुरू करें",
+    "mr": "भेट सुरू करा"
+  },
+  "Verified": {
+    "hi": "सत्यापित",
+    "mr": "पडताळलेले"
+  },
+  "Visit in progress": {
+    "hi": "दौरा जारी है",
+    "mr": "भेट सुरू आहे"
+  },
+  "optional": {
+    "hi": "वैकल्पिक",
+    "mr": "ऐच्छिक"
+  },
+  "Today's clinic": {
+    "hi": "आज का क्लिनिक",
+    "mr": "आजचे दवाखाना"
+  },
+  "Booked patients for today, in time order.": {
+    "hi": "आज के बुक किए गए मरीज़, समय के क्रम में।",
+    "mr": "आजचे बुक केलेले रुग्ण, वेळेच्या क्रमाने."
+  },
+  "Pre-visit summary": {
+    "hi": "दौरे से पहले का सारांश",
+    "mr": "भेटीपूर्व सारांश"
+  },
+  "Clinical note draft": {
+    "hi": "क्लिनिकल नोट का मसौदा",
+    "mr": "क्लिनिकल नोंदीचा मसुदा"
+  },
+  "Read a paper prescription": {
+    "hi": "काग़ज़ी पर्चा पढ़ें",
+    "mr": "कागदी प्रिस्क्रिप्शन वाचा"
+  },
+  "View Appointments": {
+    "hi": "अपॉइंटमेंट देखें",
+    "mr": "अपॉइंटमेंट पाहा"
+  },
+  "Publish state, district, taluka, village, date, and time.": {
+    "hi": "राज्य, ज़िला, तालुका, गाँव, तारीख़ और समय प्रकाशित करें।",
+    "mr": "राज्य, जिल्हा, तालुका, गाव, तारीख आणि वेळ प्रकाशित करा."
+  },
+  "Today, upcoming, completed, and cancelled.": {
+    "hi": "आज, आगामी, पूरी और रद्द।",
+    "mr": "आज, आगामी, पूर्ण आणि रद्द."
+  },
+  "Review and manage consultation notes.": {
+    "hi": "परामर्श नोट देखें और प्रबंधित करें।",
+    "mr": "सल्ल्याच्या नोंदी पाहा आणि व्यवस्थापित करा."
+  },
+  "View digital prescription documents.": {
+    "hi": "डिजिटल पर्चे देखें।",
+    "mr": "डिजिटल प्रिस्क्रिप्शन पाहा."
+  },
+  "No patients booked for today": {
+    "hi": "आज के लिए कोई मरीज़ बुक नहीं",
+    "mr": "आजसाठी कोणताही रुग्ण बुक नाही"
+  },
+  "Booked visits for today will line up here in time order.": {
+    "hi": "आज के बुक दौरे यहाँ समय के क्रम में दिखेंगे।",
+    "mr": "आजच्या बुक भेटी इथे वेळेच्या क्रमाने दिसतील."
+  },
+  "View professional details": {
+    "hi": "पेशेवर विवरण देखें",
+    "mr": "व्यावसायिक तपशील पाहा"
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }

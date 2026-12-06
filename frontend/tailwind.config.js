@@ -73,6 +73,9 @@ export default {
         danger: { 50: '#fdf0ef', 600: '#b42318', 700: '#912018' },
         info: { 50: '#eef5fb', 600: '#1f5f99', 700: '#184a78' }
       },
+      gridTemplateColumns: {
+        14: 'repeat(14, minmax(0, 1fr))'
+      },
       borderRadius: {
         lg: '10px',
         panel: '16px'
