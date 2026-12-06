@@ -62,3 +62,34 @@ export function SkeletonTable({ rows = 6, columns = 5, label = 'Loading' }) {
     </div>
   );
 }
+
+/** Full-screen placeholder shaped like the app shell; used while a route's code or the session loads. */
+export function ShellSkeleton({ label = 'Loading page…' }) {
+  return (
+    <div className="flex min-h-screen bg-paper" role="status" aria-live="polite">
+      <span className="sr-only">{label}</span>
+      <div className="hidden w-64 shrink-0 flex-col gap-3 border-r border-line bg-paper-raised px-5 py-6 lg:flex" aria-hidden="true">
+        <div className="flex items-center gap-2.5">
+          <div className="skeleton h-10 w-10 rounded-lg" />
+          <div className="skeleton h-4 w-28" />
+        </div>
+        <div className="mt-6 space-y-2.5">
+          {Array.from({ length: 7 }, (_, i) => <div key={i} className="skeleton h-8 w-full" />)}
+        </div>
+      </div>
+      <div className="flex-1 px-4 py-4 sm:px-8" aria-hidden="true">
+        <div className="mx-auto max-w-[1180px] space-y-5">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <div className="skeleton h-6 w-48" />
+            <div className="skeleton h-10 w-28" />
+          </div>
+          <div className="skeleton h-8 w-72" />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton h-24" />)}
+          </div>
+          <div className="skeleton h-64" />
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1266,6 +1266,58 @@ export const messages = {
   "Booked": {
     "hi": "बुक",
     "mr": "बुक केलेल्या"
+  },
+  "Care": {
+    "hi": "देखभाल",
+    "mr": "काळजी"
+  },
+  "Records": {
+    "hi": "रिकॉर्ड",
+    "mr": "नोंदी"
+  },
+  "Practice": {
+    "hi": "प्रैक्टिस",
+    "mr": "प्रॅक्टिस"
+  },
+  "People": {
+    "hi": "लोग",
+    "mr": "लोक"
+  },
+  "Operations": {
+    "hi": "संचालन",
+    "mr": "कामकाज"
+  },
+  "System": {
+    "hi": "सिस्टम",
+    "mr": "सिस्टम"
+  },
+  "Insight": {
+    "hi": "जानकारी",
+    "mr": "माहिती"
+  },
+  "More": {
+    "hi": "और",
+    "mr": "अधिक"
+  },
+  "Menu": {
+    "hi": "मेनू",
+    "mr": "मेनू"
+  },
+  "Admin": {
+    "hi": "प्रशासक",
+    "mr": "प्रशासक"
+  },
+  "Good morning": {
+    "hi": "सुप्रभात",
+    "mr": "सुप्रभात"
+  },
+  "Good afternoon": {
+    "hi": "नमस्कार",
+    "mr": "नमस्कार"
+  },
+  "Good evening": {
+    "hi": "शुभ संध्या",
+    "mr": "शुभ संध्याकाळ"
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }

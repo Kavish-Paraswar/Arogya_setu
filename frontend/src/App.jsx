@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
+import { ShellSkeleton } from './components/LoadingState';
 import { useAuth } from './state/AuthContext';
 const ReceiptsPage = lazy(() => import('./pages/ReceiptsPage'));
 const CommunicationPage = lazy(() => import('./pages/CommunicationPage'));
@@ -27,7 +28,7 @@ export default function App() {
   const { user } = useAuth();
 
   return (
-    <Suspense fallback={<p role="status" className="p-6">Loading page…</p>}><Routes>
+    <Suspense fallback={<ShellSkeleton label="Loading page…" />}><Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/communications" element={<ProtectedRoute roles={['patient', 'doctor', 'admin']}><CommunicationPage /></ProtectedRoute>} />
       <Route path="/login" element={user ? <Navigate to={`/${user.role}`} /> : <LoginPage />} />
