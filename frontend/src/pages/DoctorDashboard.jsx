@@ -12,6 +12,8 @@ import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import PreVisitSummary from '../components/PreVisitSummary';
+import AllergyWarnings from '../components/AllergyWarnings';
+import { useFeatures } from '../state/useFeatures';
 import RecordCard from '../components/RecordCard';
 import SectionCard from '../components/SectionCard';
 import StatCard from '../components/StatCard';
@@ -28,6 +30,7 @@ const today = getLocalDateISO();
 
 export default function DoctorDashboard() {
   const { user } = useAuth();
+  const features = useFeatures();
   const [verificationStatus, setVerificationStatus] = useState(null);
   const [appointments, setAppointments] = useState([]);
   const [records, setRecords] = useState([]);
@@ -309,6 +312,12 @@ export default function DoctorDashboard() {
                   className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
                 />
               </label>
+              {features.allergyCheck && (
+                <AllergyWarnings
+                  allergies={(activeVisit.Patient || activeVisit.patient)?.allergies}
+                  medicines={visitForm.medicines}
+                />
+              )}
               <label className="block text-sm font-medium text-slate-700 md:col-span-2"> <LocalizedText text="Notes" /> <textarea
                   value={visitForm.notes}
                   onChange={(event) => setVisitForm((current) => ({ ...current, notes: event.target.value }))}

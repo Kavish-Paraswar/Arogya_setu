@@ -1130,6 +1130,22 @@ export const messages = {
   "Unable to load this insight.": {
     "hi": "यह जानकारी लोड नहीं हो सकी।",
     "mr": "ही माहिती लोड करता आली नाही."
+  },
+  "Recorded allergies:": {
+    "hi": "दर्ज एलर्जी:",
+    "mr": "नोंदवलेल्या ॲलर्जी:"
+  },
+  "None recorded": {
+    "hi": "कोई दर्ज नहीं",
+    "mr": "काहीही नोंदवलेले नाही"
+  },
+  "Check allergies before prescribing": {
+    "hi": "दवा लिखने से पहले एलर्जी जाँचें",
+    "mr": "औषध लिहिण्यापूर्वी ॲलर्जी तपासा"
+  },
+  "A reminder only. You can still save the visit.": {
+    "hi": "केवल एक याद दिलाना है। आप फिर भी विज़िट सहेज सकते हैं।",
+    "mr": "फक्त एक आठवण. तुम्ही तरीही भेट जतन करू शकता."
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }
