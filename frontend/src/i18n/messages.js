@@ -1854,6 +1854,86 @@ export const messages = {
   "Consultation on": {
     "hi": "जाँच की तारीख",
     "mr": "तपासणीची तारीख"
+  },
+  "Date range": {
+    "hi": "तारीख सीमा",
+    "mr": "तारखेची मर्यादा"
+  },
+  "Clear dates": {
+    "hi": "तारीखें हटाएँ",
+    "mr": "तारखा काढा"
+  },
+  "Active filters": {
+    "hi": "लागू फ़िल्टर",
+    "mr": "लागू फिल्टर"
+  },
+  "Remove filter": {
+    "hi": "फ़िल्टर हटाएँ",
+    "mr": "फिल्टर काढा"
+  },
+  "No filters applied.": {
+    "hi": "कोई फ़िल्टर लागू नहीं है।",
+    "mr": "कोणतेही फिल्टर लागू नाही."
+  },
+  "Try removing a filter or clearing them all.": {
+    "hi": "कोई फ़िल्टर हटाएँ या सभी साफ़ करें।",
+    "mr": "एखादा फिल्टर काढा किंवा सर्व साफ करा."
+  },
+  "records": {
+    "hi": "रिकॉर्ड",
+    "mr": "नोंदी"
+  },
+  "Back to list": {
+    "hi": "सूची पर वापस",
+    "mr": "यादीकडे परत"
+  },
+  "Actions": {
+    "hi": "कार्रवाई",
+    "mr": "कृती"
+  },
+  "Go to your dashboard": {
+    "hi": "अपने डैशबोर्ड पर जाएँ",
+    "mr": "तुमच्या डॅशबोर्डवर जा"
+  },
+  "Go to the overview": {
+    "hi": "सारांश पर जाएँ",
+    "mr": "आढाव्यावर जा"
+  },
+  "Go back": {
+    "hi": "वापस जाएँ",
+    "mr": "मागे जा"
+  },
+  "This road doesn't lead anywhere yet. The link may be old, or the page may have moved.": {
+    "hi": "यह रास्ता अभी कहीं नहीं जाता। लिंक पुराना हो सकता है, या पेज कहीं और चला गया है।",
+    "mr": "हा रस्ता अजून कुठेच जात नाही. लिंक जुनी असू शकते किंवा पान दुसरीकडे गेले असेल."
+  },
+  "Basic Account": {
+    "hi": "मूल खाता",
+    "mr": "मूलभूत खाते"
+  },
+  "Professional Profile": {
+    "hi": "पेशेवर प्रोफ़ाइल",
+    "mr": "व्यावसायिक प्रोफाइल"
+  },
+  "Medical Registration": {
+    "hi": "मेडिकल पंजीकरण",
+    "mr": "वैद्यकीय नोंदणी"
+  },
+  "Verification Information": {
+    "hi": "सत्यापन जानकारी",
+    "mr": "पडताळणी माहिती"
+  },
+  "Platform Activity": {
+    "hi": "प्लेटफ़ॉर्म गतिविधि",
+    "mr": "प्लॅटफॉर्मवरील हालचाल"
+  },
+  "Details": {
+    "hi": "विवरण",
+    "mr": "तपशील"
+  },
+  "No appointments in this period.": {
+    "hi": "इस अवधि में कोई अपॉइंटमेंट नहीं।",
+    "mr": "या कालावधीत कोणतीही अपॉइंटमेंट नाही."
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }
