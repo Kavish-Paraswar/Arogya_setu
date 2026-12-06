@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Bot, IndianRupee, Languages, Mic, Send, ShieldAlert, Sparkles, Square, Stethoscope, Volume2 } from 'lucide-react';
 import { analyzeSymptoms, transcribeVoice } from '../api/ai';
 import { useLocale } from '../state/LocaleContext';
+import { useFeatures } from '../state/useFeatures';
 import { formatCurrency, getDoctorName, getSpecializationName, normalizeDoctor } from '../utils/formatters';
 import Button from './Button';
 import EmptyState from './EmptyState';
@@ -26,6 +27,7 @@ const voiceLanguages = [
 
 export default function AiSymptomAssistant({ compact = false, doctorLimit, title = 'AI Symptom Assistant' }) {
   const locale = useLocale();
+  const features = useFeatures();
   const [symptoms, setSymptoms] = useState('');
   const [language, setLanguage] = useState(() => {
     const current = locale?.language || 'en';
@@ -178,6 +180,11 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
               <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span><LocalizedText text="This assistant provides preliminary triage guidance only and does not provide a medical diagnosis." /></span>
             </p>
+            {features.triageTrends && (
+              <p className="mt-2 text-xs text-amber-800">
+                <LocalizedText text="The clinic keeps an anonymous count of results (date, village, specialty and urgency, never your name or symptoms) to spot local health trends." />
+              </p>
+            )}
           </div>
 
           <label className="block text-sm font-medium text-slate-700">

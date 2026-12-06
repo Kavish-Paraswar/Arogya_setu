@@ -84,4 +84,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
     long countByStatusAndAppointmentDateLessThanEqual(AppointmentStatus status, LocalDate to);
 
     boolean existsByDoctorIdAndPatientId(Long doctorId, Long patientId);
+
+    /** Appointments in a date range with doctor, specialization and patient loaded, for admin insights. */
+    @Query("""
+            select a from Appointment a
+            join fetch a.doctor d
+            join fetch d.user
+            left join fetch d.specialization
+            join fetch a.patient
+            where a.appointmentDate between :from and :to
+            order by a.appointmentDate asc, a.appointmentTime asc, a.id asc
+            """)
+    List<Appointment> findForInsights(LocalDate from, LocalDate to);
 }

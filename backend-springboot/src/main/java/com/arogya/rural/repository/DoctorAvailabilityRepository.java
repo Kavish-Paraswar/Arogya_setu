@@ -42,6 +42,8 @@ public interface DoctorAvailabilityRepository extends JpaRepository<DoctorAvaila
     );
 
     java.util.List<DoctorAvailability> findByDoctorIdAndAvailableDateBetween(Long doctorId, LocalDate from, LocalDate to);
+
+    java.util.List<DoctorAvailability> findByAvailableDateBetween(LocalDate from, LocalDate to);
     boolean existsByDoctorIdAndAvailableDateAndStartTime(Long doctorId, LocalDate availableDate, LocalTime startTime);
 
     Optional<DoctorAvailability> findByDoctorIdAndAvailableDateAndStartTime(Long doctorId, LocalDate availableDate, LocalTime startTime);

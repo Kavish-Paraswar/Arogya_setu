@@ -24,6 +24,10 @@ public class AiTriageService {
     private final SpecializationRepository specializationRepository;
     private final DoctorService doctorService;
 
+    /** Optional, so existing construction keeps working; it does nothing unless triage trends are enabled. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TriageEventRecorder triageEventRecorder;
+
     public AiTriageResponse triage(UserPrincipal currentUser, AiTriageRequest request) {
         if (currentUser == null || currentUser.getRole() != Role.PATIENT) {
             throw new AccessDeniedException("Only patients can use AI symptom triage");
@@ -54,6 +58,7 @@ public class AiTriageService {
             assessment = safeFallbackAssessment(fallback.getName(), language);
             applyRedFlags(assessment, symptoms, language);
             List<DoctorResponse> doctors = doctorService.listDoctors(fallback.getId());
+            recordEvent(currentUser, assessment, language);
             return new AiTriageResponse(assessment, doctors);
         }
 
@@ -67,7 +72,14 @@ public class AiTriageService {
         applyRedFlags(assessment, symptoms, language);
 
         List<DoctorResponse> doctors = doctorService.listDoctors(selectedSpecialization.getId());
+        recordEvent(currentUser, assessment, language);
         return new AiTriageResponse(assessment, doctors);
+    }
+
+    private void recordEvent(UserPrincipal currentUser, AiTriageAssessmentResponse assessment, String language) {
+        if (triageEventRecorder != null) {
+            triageEventRecorder.record(currentUser, assessment, language);
+        }
     }
 
     private Specialization findRecommendedSpecialization(

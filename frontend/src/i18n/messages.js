@@ -1090,6 +1090,46 @@ export const messages = {
   "Most recent entries (AI summary unavailable).": {
     "hi": "हाल की प्रविष्टियाँ (AI सारांश उपलब्ध नहीं)।",
     "mr": "अलीकडील नोंदी (AI सारांश उपलब्ध नाही)."
+  },
+  "The clinic keeps an anonymous count of results (date, village, specialty and urgency, never your name or symptoms) to spot local health trends.": {
+    "hi": "क्लिनिक स्थानीय स्वास्थ्य रुझान समझने के लिए परिणामों की गुमनाम गिनती रखता है (तारीख, गाँव, विशेषज्ञता और गंभीरता; आपका नाम या लक्षण कभी नहीं)।",
+    "mr": "स्थानिक आरोग्य प्रवाह ओळखण्यासाठी क्लिनिक निकालांची निनावी मोजणी ठेवते (तारीख, गाव, विशेषता आणि तातडी; तुमचे नाव किंवा लक्षणे कधीच नाही)."
+  },
+  "Village demand forecast": {
+    "hi": "गाँव-वार मांग का पूर्वानुमान",
+    "mr": "गावनिहाय मागणीचा अंदाज"
+  },
+  "Upcoming appointments at risk of being missed": {
+    "hi": "आगामी अपॉइंटमेंट जो छूट सकते हैं",
+    "mr": "चुकण्याची शक्यता असलेल्या आगामी भेटी"
+  },
+  "Symptom check trends": {
+    "hi": "लक्षण जाँच के रुझान",
+    "mr": "लक्षण तपासणीचे प्रवाह"
+  },
+  "No appointment history yet.": {
+    "hi": "अभी कोई अपॉइंटमेंट इतिहास नहीं है।",
+    "mr": "अद्याप भेटींचा इतिहास नाही."
+  },
+  "No booked appointments in the next 14 days.": {
+    "hi": "अगले 14 दिनों में कोई बुक अपॉइंटमेंट नहीं।",
+    "mr": "पुढील 14 दिवसांत कोणतीही बुक केलेली भेट नाही."
+  },
+  "No symptom checks recorded yet.": {
+    "hi": "अभी कोई लक्षण जाँच दर्ज नहीं हुई।",
+    "mr": "अद्याप कोणतीही लक्षण तपासणी नोंदलेली नाही."
+  },
+  "Each week shows expected appointments / published slots. Red means demand is likely above capacity.": {
+    "hi": "हर सप्ताह अनुमानित अपॉइंटमेंट / प्रकाशित स्लॉट दिखाता है। लाल का अर्थ है मांग क्षमता से अधिक हो सकती है।",
+    "mr": "प्रत्येक आठवड्यात अपेक्षित भेटी / प्रकाशित स्लॉट दाखवले आहेत. लाल म्हणजे मागणी क्षमतेपेक्षा जास्त असण्याची शक्यता."
+  },
+  "Last 12 weeks": {
+    "hi": "पिछले 12 सप्ताह",
+    "mr": "मागील 12 आठवडे"
+  },
+  "Unable to load this insight.": {
+    "hi": "यह जानकारी लोड नहीं हो सकी।",
+    "mr": "ही माहिती लोड करता आली नाही."
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }

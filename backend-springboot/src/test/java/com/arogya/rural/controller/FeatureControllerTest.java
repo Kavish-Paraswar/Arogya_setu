@@ -39,6 +39,20 @@ class FeatureControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
+    void disabledAdminInsightsAnswerNotFound() throws Exception {
+        mvc.perform(get("/api/admin/insights/no-show")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/forecast/villages")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/insights/triage-trends")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "PATIENT")
+    void adminInsightsAreForAdminsOnly() throws Exception {
+        mvc.perform(get("/api/admin/forecast/villages")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void requireThrowsNotFoundWhenOff() {
         assertThatThrownBy(() -> FeatureFlags.require(false)).isInstanceOf(ResourceNotFoundException.class);
         assertThatCode(() -> FeatureFlags.require(true)).doesNotThrowAnyException();
