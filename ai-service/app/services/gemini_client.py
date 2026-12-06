@@ -41,7 +41,7 @@ async def generate_json(
     *,
     model: str,
     system: str,
-    input: str,
+    input: str | list[dict],
     schema: dict,
     model_cls: type[ModelT],
     timeout: float | None,
