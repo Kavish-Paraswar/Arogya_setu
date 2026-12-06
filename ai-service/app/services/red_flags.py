@@ -80,6 +80,11 @@ RED_FLAG_PHRASES: dict[str, list[str]] = {
 
 # Combination rules: every group must have at least one match.
 RED_FLAG_COMBINATIONS: dict[str, list[list[str]]] = {
+    # Catches "सीने में तेज दर्द" and similar, where a word sits between "chest" and "pain".
+    "chest_pain_indic": [
+        ["सीने", "छाती", "छातीत", "seene", "seena", "chhati", "chati"],
+        ["दर्द", "दुख", "वेदना", "कळ", "जकड़न", "dard"],
+    ],
     "pregnancy_bleeding": [
         ["pregnant", "pregnancy", "garbhvati", "गर्भवती", "गर्भावस्था", "प्रेगनेंसी", "गरोदर"],
         ["bleeding", "bleed", "khoon", "खून", "रक्तस्राव", "रक्त"],

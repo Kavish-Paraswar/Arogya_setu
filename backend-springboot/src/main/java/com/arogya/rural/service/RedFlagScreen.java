@@ -18,7 +18,8 @@ final class RedFlagScreen {
             // chest pain
             "chest pain", "pain in chest", "pain in my chest", "chest tightness", "heart attack",
             "seene me dard", "seene mein dard", "chhati me dard", "chhati mein dard",
-            "सीने में दर्द", "छाती में दर्द", "दिल का दौरा", "छातीत दुख", "छातीत वेदना",
+            "सीने में दर्द", "सीने में तेज दर्द", "छाती में दर्द", "छाती में तेज दर्द", "दिल का दौरा",
+            "छातीत दुख", "छातीत वेदना", "छातीत तीव्र वेदना",
             // breathing
             "can't breathe", "cant breathe", "cannot breathe", "unable to breathe", "difficulty breathing",
             "trouble breathing", "shortness of breath", "short of breath", "breathless", "gasping", "choking",
