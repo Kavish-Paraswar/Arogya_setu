@@ -47,6 +47,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/twilio/voice", "/api/webhooks/twilio/gather", "/api/webhooks/twilio/status").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/voice-agent/connect", "/api/voice-agent/turn", "/api/voice-agent/tool", "/api/voice-agent/close", "/api/voice-agent/metric").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/locations/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/specializations").permitAll()
                         .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/doctors/verification/**").hasRole("DOCTOR")

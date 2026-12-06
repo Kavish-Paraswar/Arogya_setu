@@ -11,12 +11,13 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import { fetchAvailability } from '../api/availability';
 import { fetchDoctors } from '../api/doctors';
 import { useAuth } from '../state/AuthContext';
-import { specializations } from '../data/specializations';
+import { useSpecializations } from '../state/useSpecializations';
 import { firstOpenSlot, formatLocation, normalizeDoctor, sortSlots } from '../utils/formatters';
 
 export default function DoctorsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const specializations = useSpecializations();
   const [doctors, setDoctors] = useState([]);
   const [slotsByDoctor, setSlotsByDoctor] = useState({});
   const [filters, setFilters] = useState({ q: '', specializationId: '', location: '', availableOnly: false });

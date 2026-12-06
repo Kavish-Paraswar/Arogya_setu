@@ -10,7 +10,7 @@ import Card from '../components/Card';
 import LanguageSelector from '../components/LanguageSelector';
 import LocationSelect from '../components/LocationSelect';
 import { useAuth } from '../state/AuthContext';
-import { specializations } from '../data/specializations';
+import { useSpecializations } from '../state/useSpecializations';
 import { formatLocation } from '../utils/formatters';
 
 
@@ -44,6 +44,7 @@ const initialForm = {
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const specializations = useSpecializations();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState('');
