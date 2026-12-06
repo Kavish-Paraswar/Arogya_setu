@@ -1,10 +1,11 @@
 import LocalizedText from './LocalizedText';
 import React from 'react';
-import { ClipboardCheck, FileText, Printer, Stethoscope, UserRound } from 'lucide-react';
+import { ClipboardCheck, FileText, Pill, Printer, Stethoscope, UserRound } from 'lucide-react';
 import Button from './Button';
 import Card from './Card';
 import Badge from './Badge';
 import AiExplain from './AiExplain';
+import { DateBlock } from './DateBlock';
 import { formatDate, getDoctorName, getPatientName } from '../utils/formatters';
 
 const prescriptions = (record) => record.Prescriptions || record.prescriptions || [];
@@ -63,69 +64,65 @@ const printRecordPrescription = (record) => {
 export default function RecordCard({ record, role }) {
   const recordPrescriptions = prescriptions(record);
   return (
-    <Card className="p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="flex items-center gap-2 font-semibold text-slate-950">
-            <ClipboardCheck size={18} className="text-brand-700" aria-hidden="true" />
-            Consultation on {formatDate(record.visitDate)}
-          </p>
-          <div className="mt-3 grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
-            <span className="inline-flex items-center gap-2">
-              <UserRound size={16} aria-hidden="true" />
-              {getPatientName(record.Patient)}
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <Stethoscope size={16} aria-hidden="true" />
-              {getDoctorName(record.Doctor)}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {recordPrescriptions.length > 0 && <Badge label={`${recordPrescriptions.length} prescription`} variant="subtle" />}
-          {recordPrescriptions.length > 0 && (
-            <Button variant="secondary" size="sm" icon={Printer} onClick={() => printRecordPrescription(record)}> <LocalizedText text="Print" /> </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <div className="rounded-md bg-slate-50 p-3">
-          <p className="text-sm font-semibold text-slate-900"><LocalizedText text="Diagnosis" /></p>
-          <p className="mt-1 text-sm leading-6 text-slate-700">{record.diagnosis || 'Not recorded'}</p>
-        </div>
-        <div className="rounded-md bg-slate-50 p-3">
-          <p className="text-sm font-semibold text-slate-900"><LocalizedText text="Treatment" /></p>
-          <p className="mt-1 text-sm leading-6 text-slate-700">{record.treatment || 'Not recorded'}</p>
-        </div>
-      </div>
-
-      {record.notes && (
-        <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
-          <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <FileText size={15} aria-hidden="true" /> <LocalizedText text="Doctor notes" /> </p>
-          <p className="mt-1 text-sm leading-6 text-slate-700">{record.notes}</p>
-        </div>
-      )}
-
-      {recordPrescriptions.length > 0 && (
-        <div className="mt-3 space-y-2">
-          {recordPrescriptions.map((prescription) => (
-            <div key={prescription.id} className="rounded-md border border-brand-100 bg-brand-50 p-3 text-sm text-slate-700">
-              <p>
-                <span className="font-semibold text-slate-900"><LocalizedText text="Medicines:" /> </span>
-                {prescription.medicines}
-              </p>
-              <p className="mt-1">
-                <span className="font-semibold text-slate-900"><LocalizedText text="Dosage:" /> </span>
-                {prescription.dosageInstructions}
-              </p>
+    <Card className="p-4 sm:p-5">
+      <div className="flex gap-4">
+        <DateBlock date={record.visitDate} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-slate-500"><LocalizedText text="Diagnosis" /> · <LocalizedText text="Consultation on" /> {formatDate(record.visitDate)}</p>
+              <h3 className="mt-0.5 font-display text-lg font-semibold leading-snug text-slate-950">{record.diagnosis || 'Not recorded'}</h3>
             </div>
-          ))}
-        </div>
-      )}
+            <div className="flex flex-wrap items-center gap-2">
+              {recordPrescriptions.length > 0 && <Badge label={`${recordPrescriptions.length} prescription`} variant="subtle" />}
+              {recordPrescriptions.length > 0 && (
+                <Button variant="secondary" size="sm" icon={Printer} onClick={() => printRecordPrescription(record)}> <LocalizedText text="Print" /> </Button>
+              )}
+            </div>
+          </div>
+          <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+            <span className="inline-flex items-center gap-1.5"><UserRound size={14} aria-hidden="true" />{getPatientName(record.Patient)}</span>
+            <span className="inline-flex items-center gap-1.5"><Stethoscope size={14} aria-hidden="true" />{getDoctorName(record.Doctor)}</span>
+          </p>
 
-      <AiExplain kind="record" id={record.id} role={role} />
+          <dl className="mt-4 text-sm">
+            <div className="rounded-md bg-paper-sunken p-3">
+              <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500"><ClipboardCheck size={13} aria-hidden="true" /> <LocalizedText text="Treatment" /></dt>
+              <dd className="mt-1 leading-6 text-slate-800">{record.treatment || 'Not recorded'}</dd>
+            </div>
+          </dl>
+
+          {record.notes && (
+            <div className="mt-3 border-l-2 border-line-strong pl-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                <FileText size={13} aria-hidden="true" /> <LocalizedText text="Doctor notes" /> </p>
+              <p className="mt-1 text-sm leading-6 text-slate-700">{record.notes}</p>
+            </div>
+          )}
+
+          {recordPrescriptions.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {recordPrescriptions.map((prescription) => (
+                <li key={prescription.id} className="flex gap-3 rounded-md border border-brand-100 bg-brand-50/70 p-3 text-sm text-slate-700">
+                  <Pill size={16} className="mt-0.5 shrink-0 text-brand-700" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p>
+                      <span className="font-semibold text-slate-900"><LocalizedText text="Medicines:" /> </span>
+                      {prescription.medicines}
+                    </p>
+                    <p className="mt-1">
+                      <span className="font-semibold text-slate-900"><LocalizedText text="Dosage:" /> </span>
+                      {prescription.dosageInstructions}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <AiExplain kind="record" id={record.id} role={role} />
+        </div>
+      </div>
     </Card>
   );
 }

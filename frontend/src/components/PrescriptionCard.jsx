@@ -1,6 +1,6 @@
 import LocalizedText from './LocalizedText';
 import React from 'react';
-import { FileText, Pill, Printer, Sparkles } from 'lucide-react';
+import { Clock3, FileText, Pill, Printer, Sparkles } from 'lucide-react';
 import Badge from './Badge';
 import Button from './Button';
 import Card from './Card';
@@ -56,25 +56,27 @@ export const printPrescription = (prescription) => {
 export default function PrescriptionCard({ prescription, role }) {
   const explainEnabled = canExplain(useFeatures(), role);
   return (
-    <Card className="p-4">
+    <Card className="flex flex-col p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="flex items-center gap-2 font-semibold text-slate-950">
-            <Pill size={18} className="text-brand-700" aria-hidden="true" />
-            Prescription #{prescription.id}
-          </p>
-          <p className="mt-1 text-sm text-slate-600">{getDoctorName(prescription.Doctor)}</p>
-          <p className="text-sm text-slate-600">{getPatientName(prescription.Patient)}</p>
-        </div>
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
+          <span className="font-display text-base normal-case tracking-normal text-brand-700" aria-hidden="true">℞</span>
+          Prescription #{prescription.id}
+        </p>
         <Badge label="Digital" variant="subtle" />
       </div>
-      <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-3">
-        <p className="text-sm font-semibold text-slate-800"><LocalizedText text="Medicines" /></p>
-        <p className="mt-1 text-sm leading-6 text-slate-700">{prescription.medicines}</p>
-        <p className="mt-3 text-sm font-semibold text-slate-800"><LocalizedText text="Dosage instructions" /></p>
-        <p className="mt-1 text-sm leading-6 text-slate-700">{prescription.dosageInstructions}</p>
+      <div className="mt-3 flex gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Pill size={18} aria-hidden="true" /></span>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-slate-500"><LocalizedText text="Medicines" /></p>
+          <p className="mt-0.5 break-words font-display text-lg font-semibold leading-snug text-slate-950">{prescription.medicines}</p>
+        </div>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+      <div className="mt-3 rounded-md border border-dashed border-line-strong bg-paper-sunken/60 p-3">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500"><Clock3 size={13} aria-hidden="true" /> <LocalizedText text="Dosage instructions" /></p>
+        <p className="mt-1 text-sm leading-6 text-slate-800">{prescription.dosageInstructions}</p>
+      </div>
+      <p className="mt-3 text-sm text-slate-600">{getDoctorName(prescription.Doctor)} · {getPatientName(prescription.Patient)}</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm text-slate-600">
         <span className="inline-flex items-center gap-1">
           <FileText size={15} aria-hidden="true" />
           Visit {formatDate(prescription.MedicalRecord?.visitDate)}

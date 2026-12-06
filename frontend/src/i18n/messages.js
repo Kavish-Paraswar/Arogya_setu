@@ -1762,6 +1762,98 @@ export const messages = {
   "View professional details": {
     "hi": "पेशेवर विवरण देखें",
     "mr": "व्यावसायिक तपशील पाहा"
+  },
+  "How urgent it sounds": {
+    "hi": "यह कितना गंभीर लगता है",
+    "mr": "हे किती तातडीचे वाटते"
+  },
+  "Select doctor and date": {
+    "hi": "डॉक्टर और तारीख चुनें",
+    "mr": "डॉक्टर आणि तारीख निवडा"
+  },
+  "doctors": {
+    "hi": "डॉक्टर",
+    "mr": "डॉक्टर"
+  },
+  "unread": {
+    "hi": "अपठित",
+    "mr": "न वाचलेले"
+  },
+  "Yesterday": {
+    "hi": "कल",
+    "mr": "काल"
+  },
+  "Earlier": {
+    "hi": "पहले",
+    "mr": "आधीचे"
+  },
+  "Booking updates and new records will show up here.": {
+    "hi": "बुकिंग अपडेट और नए रिकॉर्ड यहाँ दिखेंगे।",
+    "mr": "बुकिंगचे अपडेट आणि नवीन नोंदी येथे दिसतील."
+  },
+  "Receipts appear after a completed consultation is billed.": {
+    "hi": "पूरी हुई जाँच का बिल बनने के बाद रसीद यहाँ दिखेगी।",
+    "mr": "पूर्ण झालेल्या तपासणीचे बिल झाल्यावर पावती येथे दिसेल."
+  },
+  "Appointment booked": {
+    "hi": "अपॉइंटमेंट बुक हो गया",
+    "mr": "अपॉइंटमेंट बुक झाली"
+  },
+  "Profile saved": {
+    "hi": "प्रोफ़ाइल सहेजी गई",
+    "mr": "प्रोफाइल जतन झाले"
+  },
+  "Your name and health details, as doctors see them.": {
+    "hi": "आपका नाम और स्वास्थ्य जानकारी, जैसी डॉक्टर देखते हैं।",
+    "mr": "तुमचे नाव आणि आरोग्य माहिती, जशी डॉक्टरांना दिसते."
+  },
+  "Used for the app and for messages we send you.": {
+    "hi": "ऐप और आपको भेजे जाने वाले संदेशों के लिए।",
+    "mr": "ॲप आणि तुम्हाला पाठवल्या जाणाऱ्या संदेशांसाठी."
+  },
+  "Allergies": {
+    "hi": "एलर्जी",
+    "mr": "ॲलर्जी"
+  },
+  "Current password": {
+    "hi": "मौजूदा पासवर्ड",
+    "mr": "सध्याचा पासवर्ड"
+  },
+  "New password": {
+    "hi": "नया पासवर्ड",
+    "mr": "नवीन पासवर्ड"
+  },
+  "Confirm new password": {
+    "hi": "नए पासवर्ड की पुष्टि करें",
+    "mr": "नवीन पासवर्डची खात्री करा"
+  },
+  "Your account details, language and password.": {
+    "hi": "आपके खाते की जानकारी, भाषा और पासवर्ड।",
+    "mr": "तुमच्या खात्याची माहिती, भाषा आणि पासवर्ड."
+  },
+  "Describe how you feel in your own words. You will see how urgent it sounds and which doctors can help.": {
+    "hi": "अपने शब्दों में बताएँ कि आप कैसा महसूस कर रहे हैं। आप देखेंगे कि यह कितना गंभीर लगता है और कौन से डॉक्टर मदद कर सकते हैं।",
+    "mr": "तुम्हाला कसे वाटते ते तुमच्या शब्दांत सांगा. हे किती तातडीचे वाटते आणि कोणते डॉक्टर मदत करू शकतात ते तुम्हाला दिसेल."
+  },
+  "Filter by status": {
+    "hi": "स्थिति के अनुसार छाँटें",
+    "mr": "स्थितीनुसार निवडा"
+  },
+  "Filters": {
+    "hi": "फ़िल्टर",
+    "mr": "फिल्टर"
+  },
+  "Pagination": {
+    "hi": "पेज बदलें",
+    "mr": "पान बदला"
+  },
+  "Next 14 days": {
+    "hi": "अगले 14 दिन",
+    "mr": "पुढील 14 दिवस"
+  },
+  "Consultation on": {
+    "hi": "जाँच की तारीख",
+    "mr": "तपासणीची तारीख"
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }

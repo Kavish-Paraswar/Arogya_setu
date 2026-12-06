@@ -18,7 +18,7 @@ export default function AIAssistantPage() {
       <PageHeader
         eyebrow="AI triage"
         title="AI Symptom Assistant"
-        text="Describe symptoms in simple words. Arogya Rural will route the request through Spring Boot and return matching doctors from the database."
+        text="Describe how you feel in your own words. You will see how urgent it sounds and which doctors can help."
         action={<Badge label="Patient only" variant="warm" />}
       />
 
@@ -26,7 +26,7 @@ export default function AIAssistantPage() {
 
       <section className="grid gap-5 xl:grid-cols-[1fr_0.8fr]">
         <SectionCard title="Safety Guidance">
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <div className="rounded-lg border border-danger-600/25 bg-danger-50 p-4 text-sm leading-6 text-danger-700">
             <p className="flex items-center gap-2 font-semibold">
               <AlertTriangle size={17} aria-hidden="true" /> <LocalizedText text="Emergency guidance" /> </p>
             <p className="mt-2">
@@ -42,7 +42,7 @@ export default function AIAssistantPage() {
             <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Assistant language" /> <select
                 value={language}
                 onChange={(event) => setLanguage(event.target.value)}
-                className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                className="field-control mt-1.5 h-11"
               >
                 {languages.map((item) => (
                   <option key={item.code} value={item.code}>
@@ -51,7 +51,7 @@ export default function AIAssistantPage() {
                 ))}
               </select>
             </label>
-            <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <div className="rounded-lg bg-paper-sunken p-4">
               <Languages size={21} className="text-brand-700" aria-hidden="true" />
               <p className="mt-2 font-semibold text-slate-950">English, Hindi, Marathi</p>
               <p className="mt-1 text-sm text-slate-600">Voice triage supports multilingual transcription and response text.</p>

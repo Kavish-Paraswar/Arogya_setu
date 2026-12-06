@@ -1,5 +1,6 @@
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import LocalizedText from '../components/LocalizedText';
+import { useLocale } from '../state/LocaleContext';
 import DoctorLeavePanel from '../components/DoctorLeavePanel';
 import DoctorVerificationPanel from '../components/DoctorVerificationPanel';
 import api from '../api/client';
@@ -8,6 +9,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, MapPinned, Plus, Trash2 } from 'lucide-react';
 import Button from '../components/Button';
+import { DayStrip, RelativeDay, daysFromToday } from '../components/DateBlock';
+import { SkeletonList } from '../components/LoadingState';
 import Card from '../components/Card';
 import EmptyState from '../components/EmptyState';
 import LocationSelect from '../components/LocationSelect';
@@ -30,6 +33,7 @@ import {
 const today = getLocalDateISO();
 
 export default function VillageVisitsPage({ mode }) {
+  const { translate } = useLocale();
   const { user } = useAuth();
   const navigate = useNavigate();
   const role = user?.role || 'patient';
@@ -122,22 +126,35 @@ export default function VillageVisitsPage({ mode }) {
 
   const scheduleList = (items, emptyTitle, emptyText) =>
     loading ? (
-      <p className="text-sm text-slate-600"><LocalizedText text="Loading village visits..." /></p>
+      <SkeletonList rows={2} label="Loading village visits..." />
     ) : items.length > 0 ? (
-      <div className="grid gap-3">
-        {Object.entries(items.reduce((days,slot)=>{(days[slot.availableDate]??=[]).push(slot);return days;},{})).map(([date,visits])=><section key={date} className="space-y-3"><h3 className="font-semibold">{formatDate(date)}</h3>{visits.map((slot) => (
-          <VillageScheduleCard
-            key={slot.id}
-            slot={slot}
-            showDoctor={!isDoctor}
-            onBook={!isDoctor ? () => navigate(`/appointments?doctorId=${slot.doctorId}&date=${slot.availableDate}&time=${slot.startTime}`) : undefined}
-            onDelete={isDoctor && slot.status !== 'cancelled' ? setCancelTarget : undefined}
-            deleting={deletingId === slot.id}
-          />
-        ))}</section>)}
+      <div className="grid gap-5">
+        {Object.entries(items.reduce((days,slot)=>{(days[slot.availableDate]??=[]).push(slot);return days;},{})).map(([date,visits],groupIndex)=>{
+          const diff = daysFromToday(date);
+          return (
+            <section key={date} className="space-y-3">
+              <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">
+                {formatDate(date)}
+                <RelativeDay date={date} className="text-xs font-medium text-slate-500" />
+                {diff === 0 && <span className="rounded-full bg-turmeric-100 px-2 py-0.5 text-xs font-semibold text-turmeric-800"><LocalizedText text="Today" /></span>}
+                {diff > 0 && groupIndex === 0 && <span className="rounded-full bg-turmeric-100 px-2 py-0.5 text-xs font-semibold text-turmeric-800"><LocalizedText text="Next" /></span>}
+              </h3>
+              {visits.map((slot) => (
+                <VillageScheduleCard
+                  key={slot.id}
+                  slot={slot}
+                  showDoctor={!isDoctor}
+                  onBook={!isDoctor ? () => navigate(`/appointments?doctorId=${slot.doctorId}&date=${slot.availableDate}&time=${slot.startTime}`) : undefined}
+                  onDelete={isDoctor && slot.status !== 'cancelled' ? setCancelTarget : undefined}
+                  deleting={deletingId === slot.id}
+                />
+              ))}
+            </section>
+          );
+        })}
       </div>
     ) : (
-      <EmptyState icon={MapPinned} title={emptyTitle} text={emptyText} />
+      <EmptyState icon={MapPinned} motif="village" title={emptyTitle} text={emptyText} />
     );
 
   return (
@@ -156,7 +173,7 @@ export default function VillageVisitsPage({ mode }) {
         }
         meta={
           !isDoctor && (
-            <span className="inline-flex items-center gap-2 rounded-md bg-field-50 px-3 py-2 text-sm font-semibold text-field-700">
+            <span className="inline-flex items-center gap-2 rounded-full bg-field-50 px-3 py-1.5 text-sm font-semibold text-field-700 ring-1 ring-field-100">
               <MapPinned size={16} aria-hidden="true" />
               {formatLocation(patientLocation)}
             </span>
@@ -164,11 +181,28 @@ export default function VillageVisitsPage({ mode }) {
         }
       />
 
-      {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p>}
+      {error && <p role="alert" className="rounded-md border border-danger-600/20 bg-danger-50 px-3 py-2 text-sm font-medium text-danger-700">{error}</p>}
 
       {isDoctor && providerStatus !== 'verified' && <DoctorVerificationPanel onStatus={setProviderStatus} />}
       {isDoctor && providerStatus === 'verified' && <DoctorLeavePanel onChanged={load} />}
-      {!isDoctor && <section className="grid gap-3 rounded border bg-white p-4 sm:grid-cols-2"><LocationSelect value={filters.location || patientLocation} onChange={location=>setFilters({...filters,location})}/>{['from','to'].map(key=><label key={key}>{key==='from'?'From':'To'}<input className="block w-full rounded border p-2" type="date" value={filters[key]||''} onChange={e=>setFilters({...filters,date:'',[key]:e.target.value})}/></label>)}<label><LocalizedText text="Specialization" /><select className="block w-full rounded border p-2" value={filters.specialization||''} onChange={e=>setFilters({...filters,specialization:e.target.value})}><option value=""><LocalizedText text="All specializations" /></option>{specializations.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><Button variant="secondary" onClick={()=>setFilters({date:''})}><LocalizedText text="Reset to my village" /></Button></section>}
+      {!isDoctor && (
+        <section aria-label={translate('Filters')} className="grid gap-4 rounded-panel border border-line bg-white p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-4">
+          <LocationSelect
+            value={filters.location || patientLocation}
+            onChange={location=>setFilters({...filters,location})}
+            inputClassName="field-control mt-1.5 h-11 disabled:cursor-not-allowed disabled:bg-paper-sunken disabled:text-slate-400"
+            labelClassName="text-sm font-medium text-slate-700"
+          />
+          {['from','to'].map(key=><label key={key} className="text-sm font-medium text-slate-700"><LocalizedText text={key==='from'?'From':'To'} /><input className="field-control mt-1.5 h-11" type="date" value={filters[key]||''} onChange={e=>setFilters({...filters,date:'',[key]:e.target.value})}/></label>)}
+          <label className="text-sm font-medium text-slate-700"><LocalizedText text="Specialization" /><select className="field-control mt-1.5 h-11" value={filters.specialization||''} onChange={e=>setFilters({...filters,specialization:e.target.value})}><option value=""><LocalizedText text="All specializations" /></option>{specializations.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <div className="flex items-end"><Button variant="secondary" className="w-full" onClick={()=>setFilters({date:''})}><LocalizedText text="Reset to my village" /></Button></div>
+        </section>
+      )}
+      {!isDoctor && hasCompleteLocation(patientLocation) && !loading && (
+        <section aria-label={translate('Next 14 days')} className="rounded-panel border border-line bg-white p-3 sm:p-4">
+          <DayStrip days={14} marked={slots.map((slot) => slot.availableDate)} label="Doctor visits in the next 14 days" />
+        </section>
+      )}
       {isDoctor && providerStatus === 'verified' && (
         <section className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
           <SectionCard title="Publish Village Visit">
@@ -177,7 +211,7 @@ export default function VillageVisitsPage({ mode }) {
                 value={form}
                 onChange={(location) => setForm((current) => ({ ...current, ...location }))}
                 required
-                inputClassName="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                inputClassName="field-control mt-1.5 h-11 disabled:cursor-not-allowed disabled:bg-paper-sunken disabled:text-slate-400"
                 labelClassName="text-sm font-medium text-slate-700"
               />
               <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Date" /> <input
@@ -185,7 +219,7 @@ export default function VillageVisitsPage({ mode }) {
                   min={today}
                   value={form.availableDate}
                   onChange={(event) => setForm((current) => ({ ...current, availableDate: event.target.value }))}
-                  className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  className="field-control mt-1.5 h-11"
                   required
                 />
               </label>
@@ -193,7 +227,7 @@ export default function VillageVisitsPage({ mode }) {
                   type="time"
                   value={form.startTime}
                   onChange={(event) => setForm((current) => ({ ...current, startTime: event.target.value }))}
-                  className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  className="field-control mt-1.5 h-11"
                   required
                 />
               </label>
@@ -201,12 +235,12 @@ export default function VillageVisitsPage({ mode }) {
                   type="time"
                   value={form.endTime}
                   onChange={(event) => setForm((current) => ({ ...current, endTime: event.target.value }))}
-                  className="mt-1 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  className="field-control mt-1.5 h-11"
                   required
                 />
               </label>
               <div className="sm:col-span-2">
-                <Button type="submit" icon={Plus} disabled={saving || !hasCompleteLocation(form)}>
+                <Button type="submit" icon={Plus} loading={saving} disabled={saving || !hasCompleteLocation(form)}>
                   {saving ? 'Publishing...' : 'Publish Schedule'}
                 </Button>
               </div>
@@ -242,7 +276,7 @@ export default function VillageVisitsPage({ mode }) {
               type="date"
               value={filters.date || ''}
               onChange={(event) => setFilters({...filters, date: event.target.value, from:'', to:'' })}
-              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+              className="field-control h-9 w-auto"
             />
           </label>
         }

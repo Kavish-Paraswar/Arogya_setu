@@ -8,6 +8,7 @@ import AppointmentForm from '../components/AppointmentForm';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import EmptyState from '../components/EmptyState';
+import { SkeletonList } from '../components/LoadingState';
 import PageHeader from '../components/PageHeader';
 import ProfileAvatar from '../components/ProfileAvatar';
 import SectionCard from '../components/SectionCard';
@@ -17,7 +18,18 @@ import { createAppointment } from '../api/appointments';
 import { fetchAvailability } from '../api/availability';
 import { fetchDoctors } from '../api/doctors';
 import { useAuth } from '../state/AuthContext';
-import { firstOpenSlot, formatCurrency, getDoctorName, getSpecializationName, normalizeDoctor, sortSlots } from '../utils/formatters';
+import { firstOpenSlot, formatCurrency, formatShortLocation, getDoctorName, getSpecializationName, normalizeDoctor, sortSlots } from '../utils/formatters';
+
+// Presentation only: groups already-loaded slots by village, keeping their order.
+const groupByVillage = (items) => {
+  const groups = new Map();
+  items.forEach((slot) => {
+    const key = formatShortLocation(slot);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(slot);
+  });
+  return [...groups.entries()];
+};
 
 export default function DoctorDetailsPage() {
   const { id } = useParams();
@@ -57,9 +69,9 @@ export default function DoctorDetailsPage() {
   return (
     <DashboardLayout role={user?.role || 'patient'} title="Doctor Profile" subtitle="Doctor details and village visit schedule">
       {loading ? (
-        <p className="text-sm text-slate-600"><LocalizedText text="Loading doctor profile..." /></p>
+        <SkeletonList rows={3} label="Loading doctor profile..." />
       ) : error ? (
-        <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p>
+        <p role="alert" className="rounded-md border border-danger-600/20 bg-danger-50 px-3 py-2 text-sm font-medium text-danger-700">{error}</p>
       ) : !doctor ? (
         <EmptyState
           icon={Stethoscope}
@@ -78,9 +90,9 @@ export default function DoctorDetailsPage() {
           />
 
           <section className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
-            <Card className="p-5">
+            <Card className="h-fit p-5 xl:sticky xl:top-24">
               <div className="flex items-start gap-4">
-                <ProfileAvatar name={getDoctorName(doctor)} role="doctor" size="lg" />
+                <ProfileAvatar name={getDoctorName(doctor)} role="doctor" size="lg" shape="circle" />
                 <div>
                   <h2 className="font-display text-2xl font-semibold text-slate-950">{getDoctorName(doctor)}</h2>
                   <p className="mt-1 flex items-center gap-2 text-sm text-slate-700">
@@ -89,7 +101,7 @@ export default function DoctorDetailsPage() {
                   </p>
                 </div>
               </div>
-              <div className="mt-5 grid gap-3 text-sm text-slate-700">
+              <div className="mt-5 grid gap-3 border-t border-line pt-4 text-sm text-slate-700">
                 <p>{doctor.qualification || 'Qualification not provided'}</p>
           <ProviderIdentification doctor={doctor} />
                 <p>{doctor.experienceYears || 0} years of experience</p>
@@ -110,9 +122,19 @@ export default function DoctorDetailsPage() {
 
             <SectionCard title="Upcoming Village Visits">
               {slots.length > 0 ? (
-                <div className="space-y-3">
-                  {slots.slice(0, 5).map((slot) => (
-                    <VillageScheduleCard key={slot.id} slot={slot} onBook={() => navigate('/appointments')} />
+                <div className="space-y-5">
+                  {groupByVillage(slots.slice(0, 5)).map(([village, villageSlots]) => (
+                    <div key={village}>
+                      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800">
+                        <MapPin size={15} className="text-field-700" aria-hidden="true" /> {village}
+                        <span className="text-xs font-normal text-slate-500">· {villageSlots.length}</span>
+                      </h3>
+                      <div className="space-y-3">
+                        {villageSlots.map((slot) => (
+                          <VillageScheduleCard key={slot.id} slot={slot} showDoctor={false} onBook={() => navigate('/appointments')} />
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               ) : (

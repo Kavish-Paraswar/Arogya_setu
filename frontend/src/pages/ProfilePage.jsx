@@ -10,7 +10,7 @@ import ProfileAvatar from '../components/ProfileAvatar';
 import SectionCard from '../components/SectionCard';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { useAuth } from '../state/AuthContext';
-import { formatCurrency, formatLocation } from '../utils/formatters';
+import { formatLocation } from '../utils/formatters';
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -21,19 +21,19 @@ export default function ProfilePage() {
       <PageHeader
         eyebrow="Account"
         title="Profile and preferences"
-        text="This page shows the fields currently returned by the Spring Boot authentication API."
+        text="Your account details, language and password."
       />
 
-      <Card className="p-5">
+      <Card className="p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <ProfileAvatar name={user?.name} role={user?.role} size="lg" />
+          <ProfileAvatar name={user?.name} role={user?.role} size="lg" shape="circle" />
           <div>
             <h2 className="font-display text-2xl font-semibold text-slate-950">{user?.name}</h2>
             <p className="mt-1 flex items-center gap-2 text-sm text-slate-600">
               <Mail size={16} aria-hidden="true" />
               {user?.email}
             </p>
-            <p className="mt-1 inline-flex items-center gap-2 rounded-md bg-brand-50 px-2.5 py-1 text-sm font-semibold capitalize text-brand-800">
+            <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold capitalize text-brand-800">
               <ShieldCheck size={15} aria-hidden="true" />
               {user?.role}
             </p>
@@ -66,7 +66,6 @@ export default function ProfilePage() {
                 <Stethoscope size={17} className="text-brand-700" aria-hidden="true" /> <LocalizedText text="Doctor profile" /> </p>
               <p className="mt-2"><LocalizedText text="Doctor ID:" /> {user?.doctorId}</p>
               <p>Consultation fee and specialization are visible from the doctor discovery API.</p>
-              <p>Fee format example: {formatCurrency(0)}</p>
             </div>
           ) : (
             <div className="text-sm leading-6 text-slate-700">
@@ -80,7 +79,7 @@ export default function ProfilePage() {
         <SectionCard title="Preferences">
           <div className="space-y-4">
             <LanguageSelector />
-            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+            <div className="rounded-lg bg-paper-sunken p-4 text-sm leading-6 text-slate-600">
               Update your profile and password below. View account and appointment updates on the Notifications page.
             </div>
           </div>

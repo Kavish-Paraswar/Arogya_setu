@@ -14,10 +14,14 @@ import SectionCard from './SectionCard';
 
 const urgencyStyles = {
   LOW: 'border-field-100 bg-field-50 text-field-700',
-  MEDIUM: 'border-amber-200 bg-amber-50 text-amber-800',
-  HIGH: 'border-orange-200 bg-orange-50 text-orange-800',
-  EMERGENCY: 'border-rose-200 bg-rose-50 text-rose-800'
+  MEDIUM: 'border-turmeric-100 bg-turmeric-50 text-turmeric-800',
+  HIGH: 'border-earth-200 bg-earth-50 text-earth-700',
+  EMERGENCY: 'border-danger-600/30 bg-danger-50 text-danger-700'
 };
+
+// Level meter: how many of the four segments light up, and in which colour.
+const urgencyLevels = { LOW: 1, MEDIUM: 2, HIGH: 3, EMERGENCY: 4 };
+const urgencyBar = { LOW: 'bg-field-500', MEDIUM: 'bg-turmeric-400', HIGH: 'bg-earth-500', EMERGENCY: 'bg-danger-600' };
 
 const urgencyLabels = {
   LOW: 'Low urgency',
@@ -169,27 +173,16 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
   return (
     <SectionCard
       title={title}
-      action={
-        assessment ? (
-          <span
-            className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${
-              urgencyStyles[assessment.urgency] || urgencyStyles.MEDIUM
-            }`}
-          >
-            {t(urgencyLabels[assessment.urgency] || assessment.urgency)}
-          </span>
-        ) : null
-      }
     >
       <div className={compact ? 'grid gap-4 xl:grid-cols-[0.9fr_1.1fr]' : 'space-y-5'}>
         <form className="space-y-4" onSubmit={handleSubmit}>
-          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
+          <div className="rounded-md border border-warning-600/25 bg-warning-50 p-3 text-sm leading-6 text-warning-700">
             <p className="flex items-start gap-2">
               <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span><LocalizedText text="This assistant provides preliminary triage guidance only and does not provide a medical diagnosis." /></span>
             </p>
             {features.triageTrends && (
-              <p className="mt-2 text-xs text-amber-800">
+              <p className="mt-2 text-xs text-warning-700">
                 <LocalizedText text="The clinic keeps an anonymous count of results (date, village, specialty and urgency, never your name or symptoms) to spot local health trends." />
               </p>
             )}
@@ -198,14 +191,15 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
           <label className="block text-sm font-medium text-slate-700">
             <span className="flex items-center gap-2">
               <Languages size={16} className="text-brand-700" aria-hidden="true" /> <LocalizedText text="Language" /> </span>
-            <span className="mt-2 grid grid-cols-3 overflow-hidden rounded-md border border-slate-200 bg-white">
+            <span className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-paper-sunken p-1">
               {voiceLanguages.map((item) => (
                 <button
                   key={item.code}
                   type="button"
                   onClick={() => updateLanguage(item.code)}
-                  className={`h-10 text-sm font-semibold ${
-                    language === item.code ? 'bg-brand-700 text-white' : 'text-slate-700 hover:bg-slate-50'
+                  aria-pressed={language === item.code}
+                  className={`h-10 rounded-md text-sm font-semibold ${
+                    language === item.code ? 'bg-white text-brand-800 shadow-card ring-1 ring-line' : 'text-slate-600 hover:text-slate-900'
                   }`}
                   disabled={loading || recording || transcribing}
                 >
@@ -215,9 +209,13 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
             </span>
           </label>
 
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+          <div className="rounded-lg border border-dashed border-line-strong p-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm font-semibold text-slate-950"><LocalizedText text="Voice symptoms" /></p>
+              <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
+                <LocalizedText text="Voice symptoms" />
+                <span className="rounded-full bg-paper-sunken px-2 py-0.5 text-[0.7rem] font-medium text-slate-500"><LocalizedText text="optional" /></span>
+                {recording && <span className="h-2 w-2 animate-pulse rounded-full bg-danger-600" aria-hidden="true" />}
+              </p>
               <div className="flex flex-wrap gap-2">
                 {recording ? (
                   <Button type="button" variant="danger" size="sm" icon={Square} onClick={stopRecording}> <LocalizedText text="Stop Recording" /> </Button>
@@ -235,15 +233,15 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
               value={symptoms}
               onChange={(event) => setSymptoms(event.target.value)}
               rows={compact ? 4 : 5}
-              className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+              className="field-control mt-1.5 py-2.5 leading-6"
               placeholder={t('Example: skin rash and severe itching for two days')}
               disabled={loading || transcribing}
             />
           </label>
 
-          {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700"><LocalizedText text={error} /></p>}
+          {error && <p className="rounded-md border border-danger-600/20 bg-danger-50 px-3 py-2 text-sm font-medium text-danger-700"><LocalizedText text={error} /></p>}
 
-          <Button type="submit" icon={loading ? Sparkles : Send} disabled={loading} className={compact ? 'w-full sm:w-auto' : ''}>
+          <Button type="submit" icon={loading ? Sparkles : Send} loading={loading} disabled={loading} className={compact ? 'w-full sm:w-auto' : ''}>
             <LocalizedText text={loading ? 'Analyzing...' : 'Analyze Symptoms'} />
           </Button>
         </form>
@@ -251,20 +249,31 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
         <div className="space-y-4">
           {assessment ? (
             <>
+              <div className={`rounded-lg border p-4 ${urgencyStyles[assessment.urgency] || urgencyStyles.MEDIUM}`}>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] opacity-80"><LocalizedText text="How urgent it sounds" /></p>
+                <div className="mt-2 flex items-center gap-3">
+                  <span className="flex flex-1 gap-1" aria-hidden="true">
+                    {[1, 2, 3, 4].map((step) => (
+                      <span key={step} className={`h-2 flex-1 rounded-full ${step <= (urgencyLevels[assessment.urgency] || 2) ? urgencyBar[assessment.urgency] || urgencyBar.MEDIUM : 'bg-white/80 ring-1 ring-inset ring-line'}`} />
+                    ))}
+                  </span>
+                  <span className="shrink-0 text-sm font-bold">{t(urgencyLabels[assessment.urgency] || assessment.urgency)}</span>
+                </div>
+              </div>
               {assessment.urgency === 'EMERGENCY' && (
-                <div role="alert" className="rounded-lg border-2 border-rose-300 bg-rose-50 p-4 text-rose-900">
+                <div role="alert" className="rounded-lg border-2 border-danger-600 bg-danger-50 p-4 text-danger-700">
                   <p className="flex items-center gap-2 text-base font-bold">
                     <AlertTriangle size={20} aria-hidden="true" /> <LocalizedText text="This may be an emergency" />
                   </p>
                   <p className="mt-1 text-sm leading-6">
                     <LocalizedText text="Call 108 for an ambulance now, or go to the nearest hospital. Do not wait for an appointment." />
                   </p>
-                  <a href="tel:108" className="mt-3 inline-flex h-11 items-center gap-2 rounded-md bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800">
+                  <a href="tel:108" className="mt-3 inline-flex h-12 items-center gap-2 rounded-md bg-danger-700 px-5 text-base font-semibold text-white hover:bg-danger-600">
                     <Phone size={16} aria-hidden="true" /> <LocalizedText text="Call 108" />
                   </a>
                 </div>
               )}
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-lg border border-line bg-white p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <p className="flex items-center gap-2 text-sm font-semibold text-brand-700">
                     <Bot size={18} aria-hidden="true" /> <LocalizedText text="AI assessment" /> </p>
@@ -286,13 +295,13 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-white p-4">
+              <div className="rounded-lg border border-line bg-white p-4">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
-                  <AlertTriangle size={17} className="text-amber-600" aria-hidden="true" /> <LocalizedText text="Warning signs" /> </p>
+                  <AlertTriangle size={17} className="text-warning-600" aria-hidden="true" /> <LocalizedText text="Warning signs" /> </p>
                 {assessment.warningSigns?.length > 0 ? (
                   <ul className="mt-3 grid gap-2 text-sm text-slate-700">
                     {assessment.warningSigns.map((item) => (
-                      <li key={item} className="rounded-md bg-amber-50 px-3 py-2 text-amber-900">
+                      <li key={item} className="rounded-md bg-warning-50 px-3 py-2 text-warning-700">
                         {item}
                       </li>
                     ))}
@@ -312,24 +321,18 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
                 {visibleDoctors.length > 0 ? (
                   <div className="grid gap-3">
                     {visibleDoctors.map((doctor) => (
-                      <div key={doctor.id} className="rounded-lg border border-slate-200 bg-white p-4">
-                        <div className="flex items-start gap-3">
-                          <ProfileAvatar name={getDoctorName(doctor)} role="doctor" />
-                          <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-slate-950">{getDoctorName(doctor)}</p>
-                            <p className="mt-1 flex items-center gap-1 text-sm text-slate-600">
-                              <Stethoscope size={15} className="text-brand-700" aria-hidden="true" />
-                              {getSpecializationName(doctor)}
-                            </p>
-                            <p className="mt-2 flex items-center gap-1 text-sm text-slate-600">
-                              <IndianRupee size={15} className="text-slate-500" aria-hidden="true" />
-                              {formatCurrency(doctor.consultationFee || 0)}
-                            </p>
-                          </div>
+                      <div key={doctor.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-white p-3">
+                        <ProfileAvatar name={getDoctorName(doctor)} role="doctor" size="sm" shape="circle" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-slate-950">{getDoctorName(doctor)}</p>
+                          <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
+                            <span className="inline-flex items-center gap-1"><Stethoscope size={13} className="text-brand-700" aria-hidden="true" />{getSpecializationName(doctor)}</span>
+                            <span className="inline-flex items-center gap-0.5"><IndianRupee size={12} className="text-slate-500" aria-hidden="true" />{formatCurrency(doctor.consultationFee || 0)}</span>
+                          </p>
                         </div>
-                        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                          <Button as={Link} to={`/doctors/${doctor.id}`} variant="secondary" className="flex-1"> <LocalizedText text="View Schedule" /> </Button>
-                          <Button as={Link} to="/appointments" className="flex-1"> <LocalizedText text="Book Appointment" /> </Button>
+                        <div className="flex w-full gap-2 sm:w-auto">
+                          <Button as={Link} to={`/doctors/${doctor.id}`} variant="secondary" size="sm" className="flex-1"> <LocalizedText text="View Schedule" /> </Button>
+                          <Button as={Link} to="/appointments" size="sm" className="flex-1"> <LocalizedText text="Book Appointment" /> </Button>
                         </div>
                       </div>
                     ))}
@@ -344,7 +347,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
               </div>
             </>
           ) : (
-            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5">
+            <div className="rounded-lg border border-dashed border-line-strong bg-paper-sunken/60 p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
                 <Sparkles size={17} className="text-brand-700" aria-hidden="true" />
                 <LocalizedText text="Awaiting symptoms" />
