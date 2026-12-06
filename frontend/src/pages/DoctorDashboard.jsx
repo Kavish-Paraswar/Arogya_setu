@@ -11,6 +11,7 @@ import AppointmentCard from '../components/AppointmentCard';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
+import PreVisitSummary from '../components/PreVisitSummary';
 import RecordCard from '../components/RecordCard';
 import SectionCard from '../components/SectionCard';
 import StatCard from '../components/StatCard';
@@ -261,6 +262,7 @@ export default function DoctorDashboard() {
       {activeVisit && (
         <SectionCard title="Complete Visit">
           <div className="space-y-5">
+            <PreVisitSummary key={`summary-${activeVisit.id}`} appointmentId={activeVisit.id} />
             <AiClinicalNoteAssistant
               key={activeVisit.id}
               onApply={applyClinicalNoteDraft}

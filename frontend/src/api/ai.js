@@ -45,3 +45,14 @@ export const createFollowUpReminder = async (payload) => {
   const { data } = await api.post('/ai/follow-up/reminders', payload, { timeout: 90000 });
   return data;
 };
+
+// Opt-in features: the backend answers 404 while the matching flag is off.
+export const explainInMyLanguage = async (payload) => {
+  const { data } = await api.post('/ai/explain', payload, { timeout: 90000 });
+  return data;
+};
+
+export const fetchPreVisitSummary = async (appointmentId) => {
+  const { data } = await api.get(`/ai/appointments/${appointmentId}/summary`, { timeout: 90000 });
+  return data;
+};

@@ -82,7 +82,7 @@ public class MedicalRecordQaService {
      * Builds de-identified documents for the AI service: no patient or doctor names are included,
      * because answering record questions does not need them. Prescriptions load in one query.
      */
-    private List<FastApiMedicalRecordRagClient.RagDocument> buildDocuments(List<MedicalRecord> records) {
+    List<FastApiMedicalRecordRagClient.RagDocument> buildDocuments(List<MedicalRecord> records) {
         List<Long> recordIds = records.stream().map(MedicalRecord::getId).toList();
         Map<Long, List<Prescription>> prescriptionsByRecord = prescriptionRepository.findByMedicalRecordIdIn(recordIds)
                 .stream()

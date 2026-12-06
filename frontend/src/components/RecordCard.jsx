@@ -4,6 +4,7 @@ import { ClipboardCheck, FileText, Printer, Stethoscope, UserRound } from 'lucid
 import Button from './Button';
 import Card from './Card';
 import Badge from './Badge';
+import AiExplain from './AiExplain';
 import { formatDate, getDoctorName, getPatientName } from '../utils/formatters';
 
 const prescriptions = (record) => record.Prescriptions || record.prescriptions || [];
@@ -59,7 +60,7 @@ const printRecordPrescription = (record) => {
   win.print();
 };
 
-export default function RecordCard({ record }) {
+export default function RecordCard({ record, role }) {
   const recordPrescriptions = prescriptions(record);
   return (
     <Card className="p-4">
@@ -123,6 +124,8 @@ export default function RecordCard({ record }) {
           ))}
         </div>
       )}
+
+      <AiExplain kind="record" id={record.id} role={role} />
     </Card>
   );
 }

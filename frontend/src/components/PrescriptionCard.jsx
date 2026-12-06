@@ -4,6 +4,8 @@ import { FileText, Pill, Printer, Sparkles } from 'lucide-react';
 import Badge from './Badge';
 import Button from './Button';
 import Card from './Card';
+import AiExplain, { canExplain } from './AiExplain';
+import { useFeatures } from '../state/useFeatures';
 import { formatDate, getDoctorName, getPatientName } from '../utils/formatters';
 
 export const printPrescription = (prescription) => {
@@ -51,7 +53,8 @@ export const printPrescription = (prescription) => {
   win.print();
 };
 
-export default function PrescriptionCard({ prescription }) {
+export default function PrescriptionCard({ prescription, role }) {
+  const explainEnabled = canExplain(useFeatures(), role);
   return (
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
@@ -78,9 +81,12 @@ export default function PrescriptionCard({ prescription }) {
         </span>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" icon={Printer} onClick={() => printPrescription(prescription)}> <LocalizedText text="Print" /> </Button>
-          <Button variant="secondary" size="sm" icon={Sparkles} disabled title="Future AI feature"> <LocalizedText text="Explain simply" /> </Button>
+          {!explainEnabled && (
+            <Button variant="secondary" size="sm" icon={Sparkles} disabled title="Future AI feature"> <LocalizedText text="Explain simply" /> </Button>
+          )}
         </div>
       </div>
+      <AiExplain kind="prescription" id={prescription.id} role={role} />
     </Card>
   );
 }

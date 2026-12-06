@@ -51,7 +51,7 @@ export default function PrescriptionsPage() {
         ) : items.length > 0 ? (
           <div className="grid gap-3 lg:grid-cols-2">
             {items.map((prescription) => (
-              <PrescriptionCard key={prescription.id} prescription={prescription} />
+              <PrescriptionCard key={prescription.id} prescription={prescription} role={user?.role} />
             ))}
           </div>
         ) : (

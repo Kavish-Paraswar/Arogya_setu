@@ -86,7 +86,7 @@ export default function MedicalRecordsPage() {
       ) : filtered.length > 0 ? (
         <div className="space-y-3">
           {filtered.map((record) => (
-            <RecordCard key={record.id} record={record} />
+            <RecordCard key={record.id} record={record} role={user?.role} />
           ))}
         </div>
       ) : (

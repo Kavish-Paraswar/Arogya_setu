@@ -1050,6 +1050,46 @@ export const messages = {
   "Changing your password signs out all existing sessions. Use at least 10 characters.": {
     "hi": "पासवर्ड बदलने पर सभी मौजूदा सत्र लॉग आउट होंगे। कम से कम 10 अक्षर इस्तेमाल करें।",
     "mr": "पासवर्ड बदलल्यावर सर्व सत्रे बंद होतील. किमान 10 अक्षरे वापरा."
+  },
+  "Explain in my language": {
+    "hi": "मेरी भाषा में समझाएँ",
+    "mr": "माझ्या भाषेत समजावून सांगा"
+  },
+  "Explaining...": {
+    "hi": "समझाया जा रहा है...",
+    "mr": "समजावून सांगत आहे..."
+  },
+  "AI explanation for understanding only. Follow your doctor's instructions.": {
+    "hi": "AI द्वारा केवल समझने के लिए व्याख्या। अपने डॉक्टर के निर्देशों का पालन करें।",
+    "mr": "AI स्पष्टीकरण फक्त समजण्यासाठी आहे. तुमच्या डॉक्टरांच्या सूचनांचे पालन करा."
+  },
+  "Read aloud": {
+    "hi": "पढ़कर सुनाएँ",
+    "mr": "मोठ्याने वाचा"
+  },
+  "Before this visit": {
+    "hi": "इस मुलाक़ात से पहले",
+    "mr": "या भेटीपूर्वी"
+  },
+  "Show history summary": {
+    "hi": "इतिहास सारांश दिखाएँ",
+    "mr": "इतिहासाचा सारांश दाखवा"
+  },
+  "Loading summary...": {
+    "hi": "सारांश लोड हो रहा है...",
+    "mr": "सारांश लोड होत आहे..."
+  },
+  "No earlier records with you for this patient.": {
+    "hi": "इस मरीज़ के आपके पास कोई पुराने रिकॉर्ड नहीं हैं।",
+    "mr": "या रुग्णाचे तुमच्याकडे आधीचे कोणतेही रेकॉर्ड नाहीत."
+  },
+  "AI summary of your earlier records. Check the records before relying on it.": {
+    "hi": "आपके पुराने रिकॉर्ड का AI सारांश। भरोसा करने से पहले रिकॉर्ड जाँचें।",
+    "mr": "तुमच्या आधीच्या रेकॉर्डचा AI सारांश. विसंबून राहण्यापूर्वी रेकॉर्ड तपासा."
+  },
+  "Most recent entries (AI summary unavailable).": {
+    "hi": "हाल की प्रविष्टियाँ (AI सारांश उपलब्ध नहीं)।",
+    "mr": "अलीकडील नोंदी (AI सारांश उपलब्ध नाही)."
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }
