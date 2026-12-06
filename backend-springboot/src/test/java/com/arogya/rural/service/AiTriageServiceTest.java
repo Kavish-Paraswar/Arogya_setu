@@ -114,6 +114,57 @@ class AiTriageServiceTest {
         verify(doctorService).listDoctors(1L);
     }
 
+    @Test
+    void unreachableAiServiceStillEscalatesRedFlagSymptoms() {
+        Specialization generalMedicine = specialization(3L, "General Medicine");
+        when(specializationRepository.findAllOrdered()).thenReturn(List.of(generalMedicine));
+        when(fastApiTriageClient.requestAssessment(eq("severe chest pain and sweating"), anyList(), eq("en")))
+                .thenThrow(new AiServiceUnavailableException("down"));
+
+        AiTriageResponse response = aiTriageService.triage(patientPrincipal(), request("severe chest pain and sweating"));
+
+        assertThat(response.getAssessment().getUrgency()).isEqualTo("EMERGENCY");
+        assertThat(response.getAssessment().getRecommendation()).contains("108");
+    }
+
+    @Test
+    void unreachableAiServiceKeepsMediumForBenignSymptoms() {
+        Specialization generalMedicine = specialization(3L, "General Medicine");
+        when(specializationRepository.findAllOrdered()).thenReturn(List.of(generalMedicine));
+        when(fastApiTriageClient.requestAssessment(eq("mild headache since yesterday"), anyList(), eq("en")))
+                .thenThrow(new AiServiceUnavailableException("down"));
+
+        AiTriageResponse response = aiTriageService.triage(patientPrincipal(), request("mild headache since yesterday"));
+
+        assertThat(response.getAssessment().getUrgency()).isEqualTo("MEDIUM");
+        assertThat(response.getAssessment().getRecommendation()).doesNotContain("108");
+    }
+
+    @Test
+    void redFlagOverridesLowUrgencyFromAiService() {
+        Specialization cardiology = specialization(1L, "Cardiology");
+        when(specializationRepository.findAllOrdered()).thenReturn(List.of(cardiology));
+        AiTriageAssessmentResponse low = assessment("Cardiology");
+        low.setUrgency("LOW");
+        when(fastApiTriageClient.requestAssessment(eq("छातीत दुखत आहे"), anyList(), eq("mr"))).thenReturn(low);
+        AiTriageRequest marathi = request("छातीत दुखत आहे");
+        marathi.setLanguage("mr");
+
+        AiTriageResponse response = aiTriageService.triage(patientPrincipal(), marathi);
+
+        assertThat(response.getAssessment().getUrgency()).isEqualTo("EMERGENCY");
+        assertThat(response.getAssessment().getRecommendation()).contains("108");
+    }
+
+    @Test
+    void redFlagScreenIgnoresBenignTextAndMatchesHindi() {
+        assertThat(RedFlagScreen.matches("skin rash and severe itching")).isFalse();
+        assertThat(RedFlagScreen.matches("food poisoning and loose motions")).isFalse();
+        assertThat(RedFlagScreen.matches("मुझे बुखार और सिरदर्द है")).isFalse();
+        assertThat(RedFlagScreen.matches("साँस नहीं ले पा रहा")).isTrue();
+        assertThat(RedFlagScreen.matches("I can’t breathe")).isTrue();
+    }
+
     private AiTriageRequest request(String symptoms) {
         AiTriageRequest request = new AiTriageRequest();
         request.setSymptoms(symptoms);

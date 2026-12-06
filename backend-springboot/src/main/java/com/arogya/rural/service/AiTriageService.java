@@ -52,6 +52,7 @@ public class AiTriageService {
         } catch (AiServiceUnavailableException exception) {
             Specialization fallback = fallbackSpecialization(specializations);
             assessment = safeFallbackAssessment(fallback.getName(), language);
+            applyRedFlags(assessment, symptoms, language);
             List<DoctorResponse> doctors = doctorService.listDoctors(fallback.getId());
             return new AiTriageResponse(assessment, doctors);
         }
@@ -63,6 +64,7 @@ public class AiTriageService {
         } else {
             normalizeAssessment(assessment, selectedSpecialization, language);
         }
+        applyRedFlags(assessment, symptoms, language);
 
         List<DoctorResponse> doctors = doctorService.listDoctors(selectedSpecialization.getId());
         return new AiTriageResponse(assessment, doctors);
@@ -103,6 +105,34 @@ public class AiTriageService {
         assessment.setRecommendation(localizedFallbackRecommendation(specializationName, language));
         assessment.setWarningSigns(localizedWarningSigns(language));
         return assessment;
+    }
+
+    /** Safety net that mirrors the AI service screen: a red-flag match always means EMERGENCY. */
+    private void applyRedFlags(AiTriageAssessmentResponse assessment, String symptoms, String language) {
+        if (!RedFlagScreen.matches(symptoms)) {
+            return;
+        }
+        if (!"EMERGENCY".equals(assessment.getUrgency())) {
+            assessment.setReason(localizedEmergencyReason(language));
+        }
+        assessment.setUrgency("EMERGENCY");
+        assessment.setRecommendation(localizedEmergencyRecommendation(language));
+    }
+
+    private String localizedEmergencyReason(String language) {
+        return switch (language) {
+            case "hi" -> "आपके बताए लक्षणों में आपातकालीन चेतावनी संकेत हैं।";
+            case "mr" -> "तुम्ही सांगितलेल्या लक्षणांमध्ये आपत्कालीन धोक्याची लक्षणे आहेत.";
+            default -> "Your description includes emergency warning signs.";
+        };
+    }
+
+    private String localizedEmergencyRecommendation(String language) {
+        return switch (language) {
+            case "hi" -> "तुरंत आपातकालीन चिकित्सा सहायता लें। एम्बुलेंस के लिए 108 पर कॉल करें या नज़दीकी अस्पताल जाएँ। अपॉइंटमेंट का इंतज़ार न करें।";
+            case "mr" -> "त्वरित आपत्कालीन वैद्यकीय मदत घ्या. रुग्णवाहिकेसाठी 108 वर कॉल करा किंवा जवळच्या रुग्णालयात जा. अपॉइंटमेंटची वाट पाहू नका.";
+            default -> "Seek emergency care now. Call 108 for an ambulance or go to the nearest hospital. Do not wait for an appointment.";
+        };
     }
 
     private void normalizeAssessment(AiTriageAssessmentResponse assessment, Specialization selectedSpecialization, String language) {

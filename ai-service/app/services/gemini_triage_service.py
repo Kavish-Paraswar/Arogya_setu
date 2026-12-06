@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
 from app.prompts.triage_prompt import TRIAGE_SYSTEM_PROMPT
+from app.services.red_flags import EMERGENCY_REASON, EMERGENCY_RECOMMENDATION, detect_red_flags
 from app.schemas.triage import TRIAGE_RESPONSE_SCHEMA, TriageRequest, TriageResponse, Urgency
 
 
@@ -21,13 +22,19 @@ class GeminiTriageService:
         self._client: genai.Client | None = None
 
     async def triage(self, request: TriageRequest) -> TriageResponse:
+        # The deterministic screen runs on every path (Gemini, fallback, timeout) and can only raise urgency.
+        red_flags = detect_red_flags(request.symptoms)
+        response = await self._model_or_fallback(request, red_flags)
+        return self._apply_red_flags(response, red_flags, request.language)
+
+    async def _model_or_fallback(self, request: TriageRequest, red_flags: list[str]) -> TriageResponse:
         if not self.settings.gemini_api_key:
             logger.warning("Gemini API key is not configured; using safe triage fallback")
             return self._safe_fallback(request.allowedSpecializations, request.language)
 
         try:
             response = await asyncio.wait_for(
-                self._gemini_response(request),
+                self._gemini_response(request, red_flags),
                 timeout=self.settings.gemini_timeout_seconds,
             )
         except (ValidationError, ValueError) as exception:
@@ -45,10 +52,10 @@ class GeminiTriageService:
 
         return self._validated_or_fallback(response, request.allowedSpecializations, request.language)
 
-    async def _gemini_response(self, request: TriageRequest) -> TriageResponse:
+    async def _gemini_response(self, request: TriageRequest, red_flags: list[str] | None = None) -> TriageResponse:
         interaction = await self.client.aio.interactions.create(
             model=self.settings.gemini_model,
-            input=self._build_user_prompt(request),
+            input=self._build_user_prompt(request, red_flags),
             system_instruction=TRIAGE_SYSTEM_PROMPT,
             response_format={
                 "type": "text",
@@ -61,6 +68,16 @@ class GeminiTriageService:
         if output_text:
             return TriageResponse.model_validate_json(output_text)
         raise ValueError("Gemini returned an empty triage response.")
+
+    @staticmethod
+    def _apply_red_flags(response: TriageResponse, red_flags: list[str], language: str) -> TriageResponse:
+        if not red_flags:
+            return response
+        if response.urgency != Urgency.EMERGENCY:
+            response.reason = EMERGENCY_REASON.get(language, EMERGENCY_REASON["en"])
+        response.urgency = Urgency.EMERGENCY
+        response.recommendation = EMERGENCY_RECOMMENDATION.get(language, EMERGENCY_RECOMMENDATION["en"])
+        return response
 
     def _validated_or_fallback(
         self,
@@ -116,12 +133,14 @@ class GeminiTriageService:
         return ["Severe chest pain", "Difficulty breathing", "Loss of consciousness", "Heavy bleeding"]
 
     @staticmethod
-    def _build_user_prompt(request: TriageRequest) -> str:
+    def _build_user_prompt(request: TriageRequest, red_flags: list[str] | None = None) -> str:
         payload = {
             "symptoms": request.symptoms,
             "allowedSpecializations": request.allowedSpecializations,
             "responseLanguage": request.language,
         }
+        if red_flags:
+            payload["deterministicRedFlags"] = red_flags
         return (
             "Classify the symptoms and choose exactly one allowed specialization. "
             "Use responseLanguage for human-facing text only. "
