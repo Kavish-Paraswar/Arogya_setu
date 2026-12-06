@@ -5,6 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings, get_settings
 from app.schemas.voice import VoiceTranscriptionResponse
@@ -52,13 +53,8 @@ class VoiceTranscriptionService:
 
         temp_path = self._write_temp_audio(file.filename, content)
         try:
-            segments, info = self.model.transcribe(
-                temp_path,
-                language=normalized_language,
-                beam_size=1,
-                vad_filter=True,
-            )
-            text = " ".join(segment.text.strip() for segment in segments if segment.text.strip())
+            # Model loading and decoding are CPU-bound; run them off the event loop.
+            text, info = await run_in_threadpool(self._run_transcription, temp_path, normalized_language)
         except RuntimeError as exception:
             logger.exception("Voice transcription model failed")
             raise HTTPException(
@@ -89,6 +85,17 @@ class VoiceTranscriptionService:
             )
 
         return VoiceTranscriptionResponse(text=cleaned_text, language=detected_language)
+
+    def _run_transcription(self, temp_path: str, language: str | None):
+        segments, info = self.model.transcribe(
+            temp_path,
+            language=language,
+            beam_size=1,
+            vad_filter=True,
+        )
+        # segments is lazy: the actual decoding happens while it is consumed here.
+        text = " ".join(segment.text.strip() for segment in segments if segment.text.strip())
+        return text, info
 
     @property
     def model(self):

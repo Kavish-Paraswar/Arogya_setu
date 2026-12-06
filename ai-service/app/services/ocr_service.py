@@ -2,6 +2,7 @@ import logging
 from io import BytesIO
 
 from fastapi import HTTPException, UploadFile, status
+from starlette.concurrency import run_in_threadpool
 
 
 logger = logging.getLogger(__name__)
@@ -58,7 +59,7 @@ class OcrService:
             ) from exception
 
         try:
-            raw_text = pytesseract.image_to_string(image)
+            raw_text = await run_in_threadpool(pytesseract.image_to_string, image)
         except pytesseract.TesseractNotFoundError as exception:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from fastapi import HTTPException, status
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.schemas.rag import RagDocument, RagQueryRequest, RagQueryResponse, RagSource
@@ -35,7 +36,8 @@ class RagService:
             )
 
         try:
-            retrieved_chunks = self._retrieve(request.question, chunks)
+            # Embedding and FAISS search are CPU-bound; run them off the event loop.
+            retrieved_chunks = await run_in_threadpool(self._retrieve, request.question, chunks)
         except Exception as exception:
             logger.exception("RAG retrieval failed")
             raise HTTPException(
