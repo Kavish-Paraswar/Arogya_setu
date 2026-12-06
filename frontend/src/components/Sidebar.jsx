@@ -2,27 +2,7 @@ import LocalizedText from './LocalizedText';
 import React from 'react';
 import clsx from 'clsx';
 import { NavLink } from 'react-router-dom';
-import {
-  BarChart3,
-  Bell,
-  Bot,
-  CalendarDays,
-  ClipboardList,
-  FileHeart,
-  Home,
-  LayoutDashboard,
-  LogOut,
-  MapPinned,
-  PhoneCall,
-  Pill,
-  ReceiptText,
-  ScrollText,
-  Search,
-  Stethoscope,
-  UserRound,
-  Users,
-  Wallet
-} from 'lucide-react';
+import { BarChart3, Bell, Bot, CalendarDays, ClipboardList, FileHeart, Home, LayoutDashboard, LogOut, MapPinned, Phone, Pill, ReceiptText, ScrollText, Search, Stethoscope, UserRound, Users, Wallet } from 'lucide-react';
 import Brand from './Brand';
 import ProfileAvatar from './ProfileAvatar';
 import { useAuth } from '../state/AuthContext';
@@ -36,7 +16,7 @@ export const navConfig = {
     { to: '/village-visits', label: 'Village Visits', icon: MapPinned, group: 'Care' },
     { to: '/appointments', label: 'Appointments', icon: CalendarDays, group: 'Care', primary: true },
     { to: '/ai-assistant', label: 'AI Assistant', icon: Bot, group: 'Care' },
-    { to: '/communications', label: 'Calls & follow-ups', icon: PhoneCall, group: 'Care' },
+    { to: '/communications', label: 'Calls & follow-ups', icon: Phone, group: 'Care' },
     { to: '/records', label: 'Medical Records', icon: FileHeart, group: 'Records', primary: true },
     { to: '/prescriptions', label: 'Prescriptions', icon: Pill, group: 'Records' },
     { to: '/receipts', label: 'Receipts', icon: ReceiptText, group: 'Records' },
@@ -47,7 +27,7 @@ export const navConfig = {
     { to: '/doctor', label: 'Dashboard', icon: LayoutDashboard, group: 'Practice', primary: true },
     { to: '/doctor/schedule', label: 'Village Schedule', icon: MapPinned, group: 'Practice', primary: true },
     { to: '/appointments', label: 'Appointments', icon: CalendarDays, group: 'Practice', primary: true },
-    { to: '/communications', label: 'Calls & follow-ups', icon: PhoneCall, group: 'Practice' },
+    { to: '/communications', label: 'Calls & follow-ups', icon: Phone, group: 'Practice' },
     { to: '/records', label: 'Patient Records', icon: ClipboardList, group: 'Records', primary: true },
     { to: '/prescriptions', label: 'Prescriptions', icon: Pill, group: 'Records' },
     { to: '/notifications', label: 'Notifications', icon: Bell, group: 'Account' },
@@ -61,7 +41,7 @@ export const navConfig = {
     { to: '/admin/appointments', label: 'Appointments', icon: CalendarDays, group: 'Operations', primary: true },
     { to: '/admin/schedules', label: 'Village Schedules', icon: MapPinned, group: 'Operations' },
     { to: '/admin/invoices', label: 'Billing', icon: Wallet, group: 'Operations' },
-    { to: '/communications', label: 'Calls & follow-ups', icon: PhoneCall, group: 'Operations' },
+    { to: '/communications', label: 'Calls & follow-ups', icon: Phone, group: 'Operations' },
     { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText, group: 'System' },
     { to: '/notifications', label: 'Notifications', icon: Bell, group: 'System' }
   ]

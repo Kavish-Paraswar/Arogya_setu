@@ -48,7 +48,7 @@ export default function LoginPage() {
               <MapPin size={16} aria-hidden="true" /> <LocalizedText text="Healthcare closer to every village" />
             </p>
             <p className="mt-4 max-w-lg font-display text-4xl font-semibold leading-tight">
-              <LocalizedText text="Sign in to see doctor visits, your appointments and your care records." />
+              <LocalizedText text="See doctor visits, appointments and records." />
             </p>
             <ul className="mt-8 grid max-w-lg gap-3 text-sm text-brand-50 sm:grid-cols-3">
               {[
@@ -72,7 +72,7 @@ export default function LoginPage() {
             <Link to="/" aria-label="Arogya Rural home" className="rounded-lg bg-paper/95 px-2 py-1.5"><Brand /></Link>
           </div>
           <p className="mt-6 font-display text-2xl font-semibold leading-snug">
-            <LocalizedText text="Sign in to see doctor visits, your appointments and your care records." />
+            <LocalizedText text="See doctor visits, appointments and records." />
           </p>
         </div>
 
@@ -85,7 +85,7 @@ export default function LoginPage() {
             <p className="eyebrow"><LocalizedText text="Welcome back" /></p>
             <h1 className="mt-2 font-display text-3xl font-semibold text-slate-950"><LocalizedText text="Login to Arogya Rural" /></h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              <LocalizedText text="Use the account you registered with. Patients, doctors and administrators all sign in here." />
+              <LocalizedText text="Patients, doctors and administrators all sign in here." />
             </p>
 
             <form className="mt-7 space-y-4" onSubmit={handleSubmit}>

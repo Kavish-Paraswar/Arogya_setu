@@ -1,7 +1,7 @@
 import LocalizedText from './LocalizedText';
 import React from 'react';
 import clsx from 'clsx';
-import { Clock3, MapPin, Stethoscope } from 'lucide-react';
+import { Clock, MapPin, Stethoscope } from 'lucide-react';
 import Badge from './Badge';
 import Button from './Button';
 import Card from './Card';
@@ -22,7 +22,7 @@ export default function VillageScheduleCard({ slot, onBook, onDelete, deleting =
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <p className={clsx('flex items-center gap-1.5 font-semibold text-slate-950', cancelled && 'line-through decoration-slate-400')}>
-              <Clock3 size={15} className="text-brand-700" aria-hidden="true" />
+              <Clock size={15} className="text-brand-700" aria-hidden="true" />
               {formatTimeRange(slot)}
             </p>
             <div className="flex flex-wrap gap-1.5">

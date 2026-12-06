@@ -9,7 +9,7 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import { SkeletonList } from '../components/LoadingState';
-import { ArrowRight, Bell, CheckCheck } from 'lucide-react';
+import { ArrowRight, Bell, CheckCircle2 } from 'lucide-react';
 import {useAuth} from '../state/AuthContext';
 export default function NotificationsPage(){
   const { translate } = useLocale();
@@ -21,7 +21,7 @@ export default function NotificationsPage(){
  return <DashboardLayout role={user.role} title="Notifications" subtitle="Updates about your account and care">
   <div className="flex flex-wrap items-center justify-between gap-3">
    <p className="text-sm text-slate-600"><span className="font-display text-2xl font-semibold text-slate-950">{data?.unread??'…'}</span> <LocalizedText text="unread" /></p>
-   <Button variant="secondary" icon={CheckCheck} disabled={busy||!data?.unread} onClick={()=>read()}><LocalizedText text="Mark all as read" /></Button>
+   <Button variant="secondary" icon={CheckCircle2} disabled={busy||!data?.unread} onClick={()=>read()}><LocalizedText text="Mark all as read" /></Button>
   </div>
   {error?<div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-600/20 bg-danger-50 p-4 text-sm text-danger-700">{error}<Button variant="secondary" size="sm" onClick={()=>setRevision(v=>v+1)}><LocalizedText text="Retry" /></Button></div>
   :!data?<SkeletonList rows={4} label="Loading notifications…" />

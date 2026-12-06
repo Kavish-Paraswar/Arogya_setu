@@ -1,6 +1,6 @@
 import LocalizedText from './LocalizedText';
 import React from 'react';
-import { Clock3, FileText, Pill, Printer, Sparkles } from 'lucide-react';
+import { Clock, FileText, Pill, Printer, Sparkles } from 'lucide-react';
 import Badge from './Badge';
 import Button from './Button';
 import Card from './Card';
@@ -72,7 +72,7 @@ export default function PrescriptionCard({ prescription, role }) {
         </div>
       </div>
       <div className="mt-3 rounded-md border border-dashed border-line-strong bg-paper-sunken/60 p-3">
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500"><Clock3 size={13} aria-hidden="true" /> <LocalizedText text="Dosage instructions" /></p>
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500"><Clock size={13} aria-hidden="true" /> <LocalizedText text="Dosage instructions" /></p>
         <p className="mt-1 text-sm leading-6 text-slate-800">{prescription.dosageInstructions}</p>
       </div>
       <p className="mt-3 text-sm text-slate-600">{getDoctorName(prescription.Doctor)} · {getPatientName(prescription.Patient)}</p>

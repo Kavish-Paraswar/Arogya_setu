@@ -175,7 +175,7 @@ export default function RegisterPage() {
             <p className="eyebrow"><LocalizedText text="Create your account" /></p>
             <h1 className="mt-3 font-display text-3xl font-semibold leading-tight text-slate-950 sm:text-4xl"> <LocalizedText text="Start with your village, then connect to care." /> </h1>
             <p className="mt-4 text-sm leading-6 text-slate-700">
-              <LocalizedText text="Your village tells us which doctor visits to show you. Doctors can publish visits after an administrator checks their registration." />
+              <LocalizedText text="Your village decides which doctor visits you see." />
             </p>
           </div>
           <div className="hidden lg:block">{villagePreview}</div>
@@ -425,7 +425,7 @@ export default function RegisterPage() {
               <section className="space-y-4">
                 <div>
                   <h2 className="font-display text-2xl font-semibold text-slate-950"><LocalizedText text="Review your registration" /></h2>
-                  <p className="mt-1 text-sm text-slate-600"><LocalizedText text="Check your details before creating the account. You can go back to change anything." /></p>
+                  <p className="mt-1 text-sm text-slate-600"><LocalizedText text="Check your details. You can go back to change anything." /></p>
                 </div>
                 <dl className="divide-y divide-line rounded-lg border border-line">
                   {Object.entries(buildPayload())

@@ -1,20 +1,7 @@
 import LocalizedText from '../components/LocalizedText';
 import React from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  Bell,
-  CalendarCheck,
-  Clock3,
-  FileHeart,
-  Languages,
-  MapPin,
-  Phone,
-  Pill,
-  ShieldCheck,
-  Sparkles,
-  Stethoscope
-} from 'lucide-react';
+import { ArrowRight, Bell, CalendarCheck, Clock, FileHeart, Languages, MapPin, Phone, Pill, ShieldCheck, Sparkles, Stethoscope } from 'lucide-react';
 import Brand from '../components/Brand';
 import Button from '../components/Button';
 import LanguageSelector from '../components/LanguageSelector';
@@ -25,16 +12,16 @@ import heroImage from '../assets/rural-care-hero.png';
 const T = ({ children }) => <LocalizedText text={children} />;
 
 const steps = [
-  { day: '1', title: 'Register Your Village', text: 'Pick your state, district, taluka and village once, when you sign up.' },
-  { day: '2', title: 'Find Doctor Visits', text: 'See which doctors have posted a visit to your village, with the date and hours.' },
-  { day: '3', title: 'Book Appointment', text: 'Choose an open slot and confirm it from your phone. No queue at the gate.' }
+  { day: '1', title: 'Register Your Village', text: 'Pick your village once, when you sign up.' },
+  { day: '2', title: 'Find Doctor Visits', text: 'See which doctors visit your village, and when.' },
+  { day: '3', title: 'Book Appointment', text: 'Book an open slot from your phone. No queue at the gate.' }
 ];
 
 const smallFeatures = [
-  { icon: FileHeart, title: 'Medical Records', text: 'Visit notes stay with your profile, so the next doctor can read what happened last time.' },
-  { icon: Bell, title: 'Notifications', text: 'Bookings, changes and new records show up as updates you can read later.' },
-  { icon: Languages, title: 'Your language', text: 'Use the app in English, Hindi or Marathi, and switch at any time.' },
-  { icon: ShieldCheck, title: 'Checked doctors', text: 'Doctors can publish visits only after an administrator reviews their registration.' }
+  { icon: FileHeart, title: 'Medical Records', text: 'Visit notes stay with you, so the next doctor sees them.' },
+  { icon: Bell, title: 'Notifications', text: 'Booking changes and new records arrive as updates.' },
+  { icon: Languages, title: 'Your language', text: 'English, Hindi or Marathi. Switch any time.' },
+  { icon: ShieldCheck, title: 'Checked doctors', text: 'Doctors post visits only after an admin review.' }
 ];
 
 function PostedNotice() {
@@ -45,7 +32,7 @@ function PostedNotice() {
       <p className="mt-2 font-display text-lg font-semibold leading-snug text-slate-950"><T>General physician visiting</T></p>
       <dl className="mt-3 space-y-1.5 text-sm text-slate-700">
         <div className="flex items-center gap-2"><dt className="sr-only"><T>Where</T></dt><MapPin size={15} className="text-field-700" aria-hidden="true" /><dd><T>Village health centre</T></dd></div>
-        <div className="flex items-center gap-2"><dt className="sr-only"><T>When</T></dt><Clock3 size={15} className="text-field-700" aria-hidden="true" /><dd><T>Thursday, 10:00 am – 1:00 pm</T></dd></div>
+        <div className="flex items-center gap-2"><dt className="sr-only"><T>When</T></dt><Clock size={15} className="text-field-700" aria-hidden="true" /><dd><T>Thursday, 10:00 am – 1:00 pm</T></dd></div>
       </dl>
       <div className="mt-3 flex items-center justify-between border-t border-dashed border-line pt-3">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-success-700"><span className="h-1.5 w-1.5 rounded-full bg-success-600" aria-hidden="true" /><T>Open slots</T></span>
@@ -181,8 +168,8 @@ export default function LandingPage() {
               </div>
             </div>
             <div className="space-y-6 text-base leading-7 text-slate-700">
-              <p><T>Doctors who serve villages choose the place, day and hours as local needs change. A fixed weekly timetable cannot keep up.</T></p>
-              <p><T>When that news travels by word of mouth, people lose a day's work and money on the road. Arogya Rural lets the doctor post the visit, so the village sees it first.</T></p>
+              <p><T>Village doctors change the place, day and hours as needs change.</T></p>
+              <p><T>Word of mouth costs people a day's work. Here the doctor posts the visit, and the village sees it first.</T></p>
             </div>
           </div>
         </section>
@@ -224,13 +211,13 @@ export default function LandingPage() {
               <article className="surface p-6 md:col-span-3 md:row-span-2">
                 <CalendarCheck size={22} className="text-brand-700" aria-hidden="true" />
                 <h3 className="mt-3 text-lg font-semibold text-slate-950"><T>Village Doctor Schedule</T></h3>
-                <p className="mt-1 text-sm leading-6 text-slate-600"><T>Each visit shows the village, the date and the hours. Full days are marked so nobody makes the trip for nothing.</T></p>
+                <p className="mt-1 text-sm leading-6 text-slate-600"><T>Village, date and hours for every visit. Full days are marked.</T></p>
                 <div className="mt-5"><ScheduleFragment /></div>
               </article>
               <article className="surface p-6 md:col-span-3 md:row-span-2">
                 <Pill size={22} className="text-brand-700" aria-hidden="true" />
                 <h3 className="mt-3 text-lg font-semibold text-slate-950"><T>Digital Prescriptions</T></h3>
-                <p className="mt-1 text-sm leading-6 text-slate-600"><T>The doctor writes the medicine and the dose once. You can read it again at home, or print it for the chemist.</T></p>
+                <p className="mt-1 text-sm leading-6 text-slate-600"><T>Medicine and dose, written once. Read it at home or print it for the chemist.</T></p>
                 <div className="mt-5"><PrescriptionFragment /></div>
               </article>
               {smallFeatures.map((item) => (
@@ -258,7 +245,7 @@ export default function LandingPage() {
                 </p>
                 <h2 className="mt-3 font-display text-3xl font-semibold leading-tight"><T>AI support for clearer healthcare choices</T></h2>
                 <p className="mt-4 max-w-xl text-sm leading-6 text-brand-100">
-                  <T>Describe how you feel in your own words. The assistant suggests how urgent it sounds and which kind of doctor to see. It does not diagnose.</T>
+                  <T>Say how you feel in your own words. See how urgent it sounds. It does not diagnose.</T>
                 </p>
                 <p className="mt-6 rounded-lg border border-white/15 bg-white/5 p-4 text-sm leading-6 text-brand-50">{t.aiSafety}</p>
               </div>
@@ -266,7 +253,6 @@ export default function LandingPage() {
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80"><T>Emergency</T></p>
                   <p className="mt-2 font-display text-2xl font-semibold leading-snug"><T>Chest pain, trouble breathing or someone unconscious? Call 108 now.</T></p>
-                  <p className="mt-2 text-sm leading-6 text-white/85"><T>Do not wait for an app or an appointment.</T></p>
                 </div>
                 <a href="tel:108" className="inline-flex h-12 w-fit items-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-danger-700 hover:bg-danger-50">
                   <Phone size={18} aria-hidden="true" /> <T>Call 108</T>
@@ -282,7 +268,7 @@ export default function LandingPage() {
             <div>
               <p className="text-sm font-semibold text-earth-100"><T>Are you a doctor serving rural communities?</T></p>
               <h2 className="mt-2 max-w-3xl font-display text-2xl font-semibold leading-snug sm:text-3xl">
-                <T>Post your village visits yourself, and let patients know the day care comes closer.</T>
+                <T>Post your village visits, and patients know when care is near.</T>
               </h2>
             </div>
             <Link to="/register" className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-earth-700 hover:bg-earth-50">

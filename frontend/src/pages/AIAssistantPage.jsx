@@ -18,7 +18,7 @@ export default function AIAssistantPage() {
       <PageHeader
         eyebrow="AI triage"
         title="AI Symptom Assistant"
-        text="Describe how you feel in your own words. You will see how urgent it sounds and which doctors can help."
+        text="Say how you feel in your own words. See how urgent it sounds. It does not diagnose."
         action={<Badge label="Patient only" variant="warm" />}
       />
 

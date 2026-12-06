@@ -1,17 +1,25 @@
 import React from 'react';
 import clsx from 'clsx';
-import dayjs from 'dayjs';
 import { useLocale } from '../state/LocaleContext';
 
 const localeTag = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' };
 
 /** Parses a YYYY-MM-DD string as a local date (never shifted by time zones). */
-export const parseLocalDate = (value) => (value ? dayjs(String(value).slice(0, 10)) : null);
+export const parseLocalDate = (value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ''));
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const startOfToday = () => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), now.getDate()); };
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Whole days from today to the date (0 today, 1 tomorrow, -1 yesterday). */
 export const daysFromToday = (value) => {
   const date = parseLocalDate(value);
-  return date && date.isValid() ? date.startOf('day').diff(dayjs().startOf('day'), 'day') : null;
+  // Rounded, so a daylight-saving shift between the two midnights cannot skew the count.
+  return date ? Math.round((date - startOfToday()) / 86400000) : null;
 };
 
 const phrases = {
@@ -34,8 +42,8 @@ export function RelativeDay({ date, className }) {
 export function DateBlock({ date, tone = 'default', size = 'md', className }) {
   const { language } = useLocale();
   const parsed = parseLocalDate(date);
-  if (!parsed || !parsed.isValid()) return null;
-  const js = parsed.toDate();
+  if (!parsed) return null;
+  const js = parsed;
   const tag = localeTag[language] || 'en-IN';
   const weekday = js.toLocaleDateString(tag, { weekday: 'short' });
   const month = js.toLocaleDateString(tag, { month: 'short' });
@@ -60,14 +68,13 @@ export function DayStrip({ days = 14, marked = [], label }) {
   const { language } = useLocale();
   const tag = localeTag[language] || 'en-IN';
   const set = new Set(marked.map((value) => String(value).slice(0, 10)));
-  const start = dayjs().startOf('day');
+  const start = startOfToday();
   return (
     <ol aria-label={label} className="grid grid-cols-7 gap-1.5">
       {Array.from({ length: days }, (_, i) => {
-        const day = start.add(i, 'day');
-        const iso = day.format('YYYY-MM-DD');
+        const js = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        const iso = isoDay(js);
         const has = set.has(iso);
-        const js = day.toDate();
         return (
           <li
             key={iso}

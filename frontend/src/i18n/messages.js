@@ -1339,10 +1339,6 @@ export const messages = {
     "hi": "सिर्फ़ असली खाली स्लॉट बुक करें",
     "mr": "फक्त खरे रिकामे स्लॉट बुक करा"
   },
-  "Bookings, changes and new records show up as updates you can read later.": {
-    "hi": "बुकिंग, बदलाव और नए रिकॉर्ड अपडेट के रूप में दिखते हैं, जिन्हें आप बाद में पढ़ सकते हैं।",
-    "mr": "बुकिंग, बदल आणि नवीन नोंदी सूचना म्हणून दिसतात, ज्या तुम्ही नंतर वाचू शकता."
-  },
   "Built for village visits, not generic hospital queues.": {
     "hi": "गाँव के दौरों के लिए बना, अस्पताल की आम कतारों के लिए नहीं।",
     "mr": "गावभेटींसाठी बनवलेले, रुग्णालयाच्या सामान्य रांगांसाठी नाही."
@@ -1355,33 +1351,9 @@ export const messages = {
     "hi": "सीने में दर्द, साँस लेने में तकलीफ़ या कोई बेहोश है? अभी 108 पर कॉल करें।",
     "mr": "छातीत दुखणे, श्वास घेण्यास त्रास किंवा कोणी बेशुद्ध आहे? आत्ताच 108 वर कॉल करा."
   },
-  "Choose an open slot and confirm it from your phone. No queue at the gate.": {
-    "hi": "खाली स्लॉट चुनें और फ़ोन से पक्का करें। गेट पर कतार नहीं।",
-    "mr": "रिकामा स्लॉट निवडा आणि फोनवरून निश्चित करा. दारात रांग नाही."
-  },
-  "Describe how you feel in your own words. The assistant suggests how urgent it sounds and which kind of doctor to see. It does not diagnose.": {
-    "hi": "अपने शब्दों में बताइए कि आप कैसा महसूस कर रहे हैं। सहायक बताता है कि यह कितना ज़रूरी लगता है और किस तरह के डॉक्टर को दिखाना है। यह निदान नहीं करता।",
-    "mr": "तुम्हाला कसे वाटते ते तुमच्या शब्दांत सांगा. सहाय्यक हे किती तातडीचे वाटते आणि कोणत्या डॉक्टरांना दाखवावे ते सुचवतो. तो निदान करत नाही."
-  },
   "Digital Prescriptions": {
     "hi": "डिजिटल पर्चे",
     "mr": "डिजिटल प्रिस्क्रिप्शन"
-  },
-  "Do not wait for an app or an appointment.": {
-    "hi": "ऐप या अपॉइंटमेंट का इंतज़ार न करें।",
-    "mr": "अ‍ॅप किंवा अपॉइंटमेंटची वाट पाहू नका."
-  },
-  "Doctors can publish visits only after an administrator reviews their registration.": {
-    "hi": "प्रशासक के पंजीकरण जाँचने के बाद ही डॉक्टर दौरे प्रकाशित कर सकते हैं।",
-    "mr": "प्रशासकाने नोंदणी तपासल्यानंतरच डॉक्टर भेटी प्रकाशित करू शकतात."
-  },
-  "Doctors who serve villages choose the place, day and hours as local needs change. A fixed weekly timetable cannot keep up.": {
-    "hi": "गाँवों में सेवा देने वाले डॉक्टर स्थानीय ज़रूरत के हिसाब से जगह, दिन और समय तय करते हैं। तय साप्ताहिक समय-सारणी इसके साथ नहीं चल पाती।",
-    "mr": "गावांमध्ये सेवा देणारे डॉक्टर स्थानिक गरजेनुसार ठिकाण, दिवस आणि वेळ ठरवतात. ठरलेले साप्ताहिक वेळापत्रक त्याच्याशी जुळत नाही."
-  },
-  "Each visit shows the village, the date and the hours. Full days are marked so nobody makes the trip for nothing.": {
-    "hi": "हर दौरे में गाँव, तारीख़ और समय दिखता है। भरे हुए दिन चिह्नित रहते हैं, ताकि कोई बेकार यात्रा न करे।",
-    "mr": "प्रत्येक भेटीत गाव, तारीख आणि वेळ दिसते. भरलेले दिवस चिन्हांकित असतात, त्यामुळे कोणाचा प्रवास वाया जात नाही."
   },
   "Example of a posted visit": {
     "hi": "प्रकाशित दौरे का उदाहरण",
@@ -1447,17 +1419,9 @@ export const messages = {
     "hi": "खाली स्लॉट",
     "mr": "रिकामे स्लॉट"
   },
-  "Pick your state, district, taluka and village once, when you sign up.": {
-    "hi": "साइन अप करते समय एक बार अपना राज्य, ज़िला, तालुका और गाँव चुनें।",
-    "mr": "नोंदणी करताना एकदाच तुमचे राज्य, जिल्हा, तालुका आणि गाव निवडा."
-  },
   "Platform features": {
     "hi": "प्लेटफ़ॉर्म की सुविधाएँ",
     "mr": "प्लॅटफॉर्मची वैशिष्ट्ये"
-  },
-  "Post your village visits yourself, and let patients know the day care comes closer.": {
-    "hi": "अपने गाँव के दौरे ख़ुद प्रकाशित करें, ताकि मरीज़ जानें कि इलाज किस दिन पास आ रहा है।",
-    "mr": "तुमच्या गावभेटी स्वतः प्रकाशित करा, म्हणजे रुग्णांना कळेल की उपचार कोणत्या दिवशी जवळ येत आहेत."
   },
   "Records stay with you": {
     "hi": "रिकॉर्ड आपके पास रहते हैं",
@@ -1467,10 +1431,6 @@ export const messages = {
     "hi": "अपना गाँव दर्ज करें",
     "mr": "तुमचे गाव नोंदवा"
   },
-  "See which doctors have posted a visit to your village, with the date and hours.": {
-    "hi": "देखें कि किन डॉक्टरों ने आपके गाँव का दौरा तारीख़ और समय के साथ प्रकाशित किया है।",
-    "mr": "कोणत्या डॉक्टरांनी तुमच्या गावाची भेट तारीख आणि वेळेसह प्रकाशित केली आहे ते पाहा."
-  },
   "Skip to content": {
     "hi": "सामग्री पर जाएँ",
     "mr": "मजकुराकडे जा"
@@ -1479,10 +1439,6 @@ export const messages = {
     "hi": "बेहतर स्वास्थ्य सहायता",
     "mr": "अधिक हुशार आरोग्य मदत"
   },
-  "The doctor writes the medicine and the dose once. You can read it again at home, or print it for the chemist.": {
-    "hi": "डॉक्टर दवा और खुराक एक बार लिखते हैं। आप इसे घर पर फिर पढ़ सकते हैं या केमिस्ट के लिए प्रिंट कर सकते हैं।",
-    "mr": "डॉक्टर औषध आणि डोस एकदाच लिहितात. तुम्ही ते घरी पुन्हा वाचू शकता किंवा केमिस्टसाठी प्रिंट करू शकता."
-  },
   "The rural healthcare gap": {
     "hi": "ग्रामीण स्वास्थ्य सेवा की कमी",
     "mr": "ग्रामीण आरोग्यसेवेतील दरी"
@@ -1490,10 +1446,6 @@ export const messages = {
   "Thursday, 10:00 am – 1:00 pm": {
     "hi": "गुरुवार, सुबह 10:00 – दोपहर 1:00",
     "mr": "गुरुवार, सकाळी 10:00 – दुपारी 1:00"
-  },
-  "Use the app in English, Hindi or Marathi, and switch at any time.": {
-    "hi": "ऐप को अंग्रेज़ी, हिंदी या मराठी में इस्तेमाल करें और कभी भी बदलें।",
-    "mr": "अ‍ॅप इंग्रजी, हिंदी किंवा मराठीत वापरा आणि कधीही बदला."
   },
   "Village Doctor Schedule": {
     "hi": "गाँव में डॉक्टर का कार्यक्रम",
@@ -1511,10 +1463,6 @@ export const messages = {
     "hi": "गाँव दौरे की सूचना",
     "mr": "गावभेटीची सूचना"
   },
-  "Visit notes stay with your profile, so the next doctor can read what happened last time.": {
-    "hi": "दौरे के नोट आपकी प्रोफ़ाइल में रहते हैं, ताकि अगले डॉक्टर पिछली बार की बात पढ़ सकें।",
-    "mr": "भेटीच्या नोंदी तुमच्या प्रोफाइलमध्ये राहतात, त्यामुळे पुढील डॉक्टर मागच्या वेळी काय झाले ते वाचू शकतात."
-  },
   "Visits posted by the doctors themselves": {
     "hi": "दौरे डॉक्टर ख़ुद प्रकाशित करते हैं",
     "mr": "भेटी डॉक्टर स्वतः प्रकाशित करतात"
@@ -1531,10 +1479,6 @@ export const messages = {
     "hi": "क्यों",
     "mr": "का"
   },
-  "When that news travels by word of mouth, people lose a day's work and money on the road. Arogya Rural lets the doctor post the visit, so the village sees it first.": {
-    "hi": "जब यह ख़बर मुँह-ज़बानी फैलती है, तो लोग एक दिन की मज़दूरी और रास्ते का पैसा गँवाते हैं। आरोग्य रूरल में डॉक्टर दौरा ख़ुद प्रकाशित करते हैं, ताकि गाँव को पहले पता चले।",
-    "mr": "ही बातमी तोंडी पसरते तेव्हा लोकांचा एका दिवसाचा रोजगार आणि प्रवासाचा खर्च वाया जातो. आरोग्य रूरलमध्ये डॉक्टर भेट स्वतः प्रकाशित करतात, त्यामुळे गावाला आधी कळते."
-  },
   "Your language": {
     "hi": "आपकी भाषा",
     "mr": "तुमची भाषा"
@@ -1543,25 +1487,9 @@ export const messages = {
     "hi": "आपका गाँव",
     "mr": "तुमचे गाव"
   },
-  "Check your details before creating the account. You can go back to change anything.": {
-    "hi": "खाता बनाने से पहले अपना विवरण जाँच लें। आप वापस जाकर कुछ भी बदल सकते हैं।",
-    "mr": "खाते तयार करण्यापूर्वी तुमची माहिती तपासा. तुम्ही मागे जाऊन काहीही बदलू शकता."
-  },
   "I am registering as": {
     "hi": "मैं इस रूप में पंजीकरण कर रहा/रही हूँ",
     "mr": "मी या रूपात नोंदणी करत आहे"
-  },
-  "Sign in to see doctor visits, your appointments and your care records.": {
-    "hi": "डॉक्टर के दौरे, अपनी अपॉइंटमेंट और अपने इलाज के रिकॉर्ड देखने के लिए साइन इन करें।",
-    "mr": "डॉक्टरांच्या भेटी, तुमच्या अपॉइंटमेंट आणि उपचारांच्या नोंदी पाहण्यासाठी साइन इन करा."
-  },
-  "Use the account you registered with. Patients, doctors and administrators all sign in here.": {
-    "hi": "जिस खाते से आपने पंजीकरण किया था, उसी का उपयोग करें। मरीज़, डॉक्टर और प्रशासक सभी यहीं साइन इन करते हैं।",
-    "mr": "ज्या खात्याने नोंदणी केली ते वापरा. रुग्ण, डॉक्टर आणि प्रशासक सर्व इथेच साइन इन करतात."
-  },
-  "Your village tells us which doctor visits to show you. Doctors can publish visits after an administrator checks their registration.": {
-    "hi": "आपके गाँव से पता चलता है कि आपको किन डॉक्टरों के दौरे दिखाने हैं। प्रशासक के पंजीकरण जाँचने के बाद डॉक्टर दौरे प्रकाशित कर सकते हैं।",
-    "mr": "तुमच्या गावावरून कोणत्या डॉक्टरांच्या भेटी दाखवायच्या ते ठरते. प्रशासकाने नोंदणी तपासल्यानंतर डॉक्टर भेटी प्रकाशित करू शकतात."
   },
   "Doctors publish visits": {
     "hi": "डॉक्टर दौरे प्रकाशित करते हैं",
@@ -1642,10 +1570,6 @@ export const messages = {
   "Your care, close to home": {
     "hi": "आपकी देखभाल, घर के पास",
     "mr": "तुमची काळजी, घराजवळ"
-  },
-  "Doctors visiting your village, your next appointment, and your records in one place.": {
-    "hi": "आपके गाँव आने वाले डॉक्टर, आपकी अगली अपॉइंटमेंट और आपके रिकॉर्ड एक ही जगह।",
-    "mr": "तुमच्या गावात येणारे डॉक्टर, तुमची पुढील अपॉइंटमेंट आणि तुमच्या नोंदी एकाच ठिकाणी."
   },
   "Recent records": {
     "hi": "हाल के रिकॉर्ड",
@@ -1831,10 +1755,6 @@ export const messages = {
     "hi": "आपके खाते की जानकारी, भाषा और पासवर्ड।",
     "mr": "तुमच्या खात्याची माहिती, भाषा आणि पासवर्ड."
   },
-  "Describe how you feel in your own words. You will see how urgent it sounds and which doctors can help.": {
-    "hi": "अपने शब्दों में बताएँ कि आप कैसा महसूस कर रहे हैं। आप देखेंगे कि यह कितना गंभीर लगता है और कौन से डॉक्टर मदद कर सकते हैं।",
-    "mr": "तुम्हाला कसे वाटते ते तुमच्या शब्दांत सांगा. हे किती तातडीचे वाटते आणि कोणते डॉक्टर मदत करू शकतात ते तुम्हाला दिसेल."
-  },
   "Filter by status": {
     "hi": "स्थिति के अनुसार छाँटें",
     "mr": "स्थितीनुसार निवडा"
@@ -1903,10 +1823,6 @@ export const messages = {
     "hi": "वापस जाएँ",
     "mr": "मागे जा"
   },
-  "This road doesn't lead anywhere yet. The link may be old, or the page may have moved.": {
-    "hi": "यह रास्ता अभी कहीं नहीं जाता। लिंक पुराना हो सकता है, या पेज कहीं और चला गया है।",
-    "mr": "हा रस्ता अजून कुठेच जात नाही. लिंक जुनी असू शकते किंवा पान दुसरीकडे गेले असेल."
-  },
   "Basic Account": {
     "hi": "मूल खाता",
     "mr": "मूलभूत खाते"
@@ -1934,6 +1850,82 @@ export const messages = {
   "No appointments in this period.": {
     "hi": "इस अवधि में कोई अपॉइंटमेंट नहीं।",
     "mr": "या कालावधीत कोणतीही अपॉइंटमेंट नाही."
+  },
+  "Pick your village once, when you sign up.": {
+    "hi": "साइन अप करते समय एक बार अपना गाँव चुनें।",
+    "mr": "साइन अप करताना एकदा तुमचे गाव निवडा."
+  },
+  "See which doctors visit your village, and when.": {
+    "hi": "देखें कौन से डॉक्टर आपके गाँव आते हैं, और कब।",
+    "mr": "कोणते डॉक्टर तुमच्या गावी येतात आणि कधी, ते पाहा."
+  },
+  "Book an open slot from your phone. No queue at the gate.": {
+    "hi": "फ़ोन से खाली समय बुक करें। गेट पर लाइन नहीं।",
+    "mr": "फोनवरून मोकळी वेळ बुक करा. दारात रांग नाही."
+  },
+  "Visit notes stay with you, so the next doctor sees them.": {
+    "hi": "जाँच के नोट आपके पास रहते हैं, ताकि अगला डॉक्टर उन्हें देख सके।",
+    "mr": "तपासणीच्या नोंदी तुमच्याकडे राहतात, म्हणजे पुढच्या डॉक्टरांना त्या दिसतात."
+  },
+  "Booking changes and new records arrive as updates.": {
+    "hi": "बुकिंग में बदलाव और नए रिकॉर्ड अपडेट के रूप में आते हैं।",
+    "mr": "बुकिंगमधील बदल आणि नवीन नोंदी अपडेट म्हणून येतात."
+  },
+  "English, Hindi or Marathi. Switch any time.": {
+    "hi": "अंग्रेज़ी, हिंदी या मराठी। कभी भी बदलें।",
+    "mr": "इंग्रजी, हिंदी किंवा मराठी. कधीही बदला."
+  },
+  "Doctors post visits only after an admin review.": {
+    "hi": "डॉक्टर एडमिन जाँच के बाद ही विज़िट डालते हैं।",
+    "mr": "ॲडमिन तपासणीनंतरच डॉक्टर भेटी टाकतात."
+  },
+  "Village, date and hours for every visit. Full days are marked.": {
+    "hi": "हर विज़िट का गाँव, तारीख और समय। भरे हुए दिन चिह्नित रहते हैं।",
+    "mr": "प्रत्येक भेटीचे गाव, तारीख आणि वेळ. भरलेले दिवस चिन्हांकित असतात."
+  },
+  "Medicine and dose, written once. Read it at home or print it for the chemist.": {
+    "hi": "दवा और खुराक, एक बार लिखी हुई। घर पर पढ़ें या केमिस्ट के लिए प्रिंट करें।",
+    "mr": "औषध आणि मात्रा, एकदाच लिहिलेली. घरी वाचा किंवा केमिस्टसाठी प्रिंट करा."
+  },
+  "Say how you feel in your own words. See how urgent it sounds. It does not diagnose.": {
+    "hi": "अपने शब्दों में बताएँ कि आप कैसा महसूस कर रहे हैं। देखें यह कितना गंभीर लगता है। यह निदान नहीं करता।",
+    "mr": "तुम्हाला कसे वाटते ते तुमच्या शब्दांत सांगा. हे किती तातडीचे वाटते ते पाहा. हे निदान करत नाही."
+  },
+  "Post your village visits, and patients know when care is near.": {
+    "hi": "अपनी गाँव विज़िट डालें, ताकि मरीज़ जानें कि इलाज कब पास है।",
+    "mr": "तुमच्या गावभेटी टाका, म्हणजे उपचार कधी जवळ आहेत ते रुग्णांना कळेल."
+  },
+  "See doctor visits, appointments and records.": {
+    "hi": "डॉक्टर विज़िट, अपॉइंटमेंट और रिकॉर्ड देखें।",
+    "mr": "डॉक्टरांच्या भेटी, अपॉइंटमेंट आणि नोंदी पाहा."
+  },
+  "Patients, doctors and administrators all sign in here.": {
+    "hi": "मरीज़, डॉक्टर और एडमिन सभी यहीं साइन इन करते हैं।",
+    "mr": "रुग्ण, डॉक्टर आणि ॲडमिन सर्वजण येथेच साइन इन करतात."
+  },
+  "Village visits, your next appointment and your records.": {
+    "hi": "गाँव की विज़िट, आपका अगला अपॉइंटमेंट और आपके रिकॉर्ड।",
+    "mr": "गावभेटी, तुमची पुढील अपॉइंटमेंट आणि तुमच्या नोंदी."
+  },
+  "Your village decides which doctor visits you see.": {
+    "hi": "आपका गाँव तय करता है कि आपको कौन सी डॉक्टर विज़िट दिखें।",
+    "mr": "तुमच्या गावावरून कोणत्या डॉक्टर भेटी दिसतील ते ठरते."
+  },
+  "Check your details. You can go back to change anything.": {
+    "hi": "अपनी जानकारी जाँचें। कुछ भी बदलने के लिए वापस जा सकते हैं।",
+    "mr": "तुमची माहिती तपासा. काहीही बदलण्यासाठी मागे जाऊ शकता."
+  },
+  "Village doctors change the place, day and hours as needs change.": {
+    "hi": "गाँव के डॉक्टर ज़रूरत के हिसाब से जगह, दिन और समय बदलते हैं।",
+    "mr": "गावातील डॉक्टर गरजेनुसार ठिकाण, दिवस आणि वेळ बदलतात."
+  },
+  "Word of mouth costs people a day's work. Here the doctor posts the visit, and the village sees it first.": {
+    "hi": "सुनी-सुनाई बात से लोगों का एक दिन का काम छूटता है। यहाँ डॉक्टर विज़िट डालते हैं, और गाँव सबसे पहले देखता है।",
+    "mr": "ऐकीव बातमीमुळे लोकांचा एक दिवसाचा रोजगार बुडतो. येथे डॉक्टर भेट टाकतात, आणि गावाला ती आधी दिसते."
+  },
+  "The link may be old, or the page has moved.": {
+    "hi": "लिंक पुराना हो सकता है, या पेज कहीं और चला गया है।",
+    "mr": "लिंक जुनी असू शकते, किंवा पान दुसरीकडे गेले आहे."
   }
 };
 export function translateText(text, language = "en") { return typeof text === "string" ? (messages[text]?.[language] || text) : text; }

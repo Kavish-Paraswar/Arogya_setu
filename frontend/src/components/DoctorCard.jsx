@@ -1,7 +1,7 @@
 import LocalizedText from './LocalizedText';
 import ProviderIdentification from './ProviderIdentification';
 import React from 'react';
-import { BadgeCheck, CalendarDays, MapPin } from 'lucide-react';
+import { ShieldCheck, CalendarDays, MapPin } from 'lucide-react';
 import Button from './Button';
 import Card from './Card';
 import ProfileAvatar from './ProfileAvatar';
@@ -19,7 +19,7 @@ export default function DoctorCard({ doctor, nextSlot, onSchedule, onBook, actio
             <h3 className="font-semibold text-slate-950">{name}</h3>
             {verified && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700">
-                <BadgeCheck size={14} aria-hidden="true" /> <LocalizedText text="Verified" />
+                <ShieldCheck size={14} aria-hidden="true" /> <LocalizedText text="Verified" />
               </span>
             )}
           </div>

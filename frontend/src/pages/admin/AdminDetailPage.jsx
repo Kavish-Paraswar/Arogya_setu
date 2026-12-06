@@ -3,7 +3,7 @@ import AccountRecoveryDialog from '../../components/AccountRecoveryDialog';
 import { apiError } from '../../utils/apiError';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, FileText, Printer } from 'lucide-react';
+import { ChevronLeft, FileText, Printer } from 'lucide-react';
 import { SkeletonList } from '../../components/LoadingState';
 import { adminAction, adminGet, downloadFile } from '../../api/admin';
 import AdminShell from './AdminShell';
@@ -19,7 +19,7 @@ export default function AdminDetailPage({ kind }) {
   const perform = async body => { const d = kind==='invoices' ? await adminAction(`${kind}/${id}/status`,{ paymentStatus:action },'patch') : await adminAction(`${kind}/${id}/${action}`,body); setData(d); };
   const file = async (doc,view) => { try { await downloadFile(`/admin/doctors/${id}/documents/${doc.id}?download=${!view}`,doc.originalFileName,view); } catch { setError('Could not open the document.'); } };
   return <AdminShell title={kind==='invoices'?'Consultation Receipt':'Account Review'}>
-    <Link to={`/admin/${kind}`} className="inline-flex min-h-[36px] w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-brand-700 hover:underline"><ArrowLeft size={15} aria-hidden="true" /><LocalizedText text="Back to list" /></Link>
+    <Link to={`/admin/${kind}`} className="inline-flex min-h-[36px] w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-brand-700 hover:underline"><ChevronLeft size={15} aria-hidden="true" /><LocalizedText text="Back to list" /></Link>
     {error && <p role="alert" className="rounded-lg border border-danger-600/20 bg-danger-50 p-4 text-sm text-danger-700">{error}</p>}
     {!data ? !error && <SkeletonList rows={3} label="Loading details…" /> : <>
       <section id="admin-receipt" className="rounded-panel border border-line bg-white p-5 sm:p-6">

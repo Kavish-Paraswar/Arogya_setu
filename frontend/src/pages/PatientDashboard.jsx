@@ -2,7 +2,7 @@ import LocalizedText from '../components/LocalizedText';
 import { apiError } from '../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Bot, CalendarDays, ChevronRight, Clock3, FileText, MapPin, Pill, Phone, ReceiptText, Stethoscope } from 'lucide-react';
+import { Bell, Bot, CalendarDays, ChevronRight, Clock, FileText, MapPin, Pill, Phone, ReceiptText, Stethoscope } from 'lucide-react';
 import AiSymptomAssistant from '../components/AiSymptomAssistant';
 import AppointmentCard from '../components/AppointmentCard';
 import Button from '../components/Button';
@@ -134,7 +134,7 @@ export default function PatientDashboard() {
     <DashboardLayout role="patient" title="Healthcare around your village" subtitle="Find visits, book care, and view records">
       <PageHeader
         title="Your care, close to home"
-        text="Doctors visiting your village, your next appointment, and your records in one place."
+        text="Village visits, your next appointment and your records."
         meta={
           <span className="inline-flex items-center gap-2 rounded-full bg-field-50 px-3 py-1.5 text-sm font-semibold text-field-700 ring-1 ring-field-100">
             <MapPin size={15} aria-hidden="true" />
@@ -164,7 +164,7 @@ export default function PatientDashboard() {
                   <h2 className="mt-1 font-display text-2xl font-semibold leading-tight sm:text-3xl">{getDoctorName(nextAppointment.Doctor || nextAppointment.doctor)}</h2>
                   <p className="mt-1 text-sm text-brand-100">{getSpecializationName(nextAppointment.Doctor || nextAppointment.doctor)}</p>
                   <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-brand-50">
-                    <span className="inline-flex items-center gap-1.5"><Clock3 size={15} aria-hidden="true" />{formatDate(nextAppointment.appointmentDate)}, {formatTime(nextAppointment.appointmentTime)}</span>
+                    <span className="inline-flex items-center gap-1.5"><Clock size={15} aria-hidden="true" />{formatDate(nextAppointment.appointmentDate)}, {formatTime(nextAppointment.appointmentTime)}</span>
                     <span className="inline-flex items-center gap-1.5"><MapPin size={15} aria-hidden="true" />{getAppointmentLocation(nextAppointment)}</span>
                   </p>
                   <div className="mt-5 flex flex-wrap gap-2">
@@ -181,7 +181,7 @@ export default function PatientDashboard() {
                   <h2 className="mt-1 font-display text-2xl font-semibold leading-tight sm:text-3xl">{priorityDoctor?.User?.name || 'Doctor visiting your village'}</h2>
                   <p className="mt-1 text-sm text-brand-100">{priorityDoctor?.Specialization?.name || 'Healthcare consultation'}</p>
                   <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-brand-50">
-                    <span className="inline-flex items-center gap-1.5"><Clock3 size={15} aria-hidden="true" />{formatTimeRange(prioritySlot)}</span>
+                    <span className="inline-flex items-center gap-1.5"><Clock size={15} aria-hidden="true" />{formatTimeRange(prioritySlot)}</span>
                     <span className="inline-flex items-center gap-1.5"><MapPin size={15} aria-hidden="true" />{formatLocation(prioritySlot)}</span>
                   </p>
                   <Button as={Link} to="/appointments" variant="warm" className="mt-5"> <LocalizedText text="Book Appointment" /> </Button>
