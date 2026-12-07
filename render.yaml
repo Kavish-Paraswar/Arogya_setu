@@ -1,20 +1,27 @@
+# Render Blueprint: frontend (static) + Spring Boot API (Docker) + FastAPI AI service + PostgreSQL.
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this repo. See docs/DEPLOYMENT.md.
+#
+# Service names decide the public URLs (https://<name>.onrender.com). If Render reports a name as taken,
+# rename it here AND update the URLs that reference it (VITE_API_URL, CORS_ALLOWED_ORIGINS,
+# AI_SERVICE_BASE_URL, PUBLIC_BASE_URL).
+
 services:
   - type: web
-    name: arogya-rural-web-shwet0007
+    name: arogya-setu-web
     runtime: static
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
     envVars:
       - key: VITE_API_URL
-        value: https://arogya-rural-api-shwet0007.onrender.com/api
+        value: https://arogya-setu-api.onrender.com/api
     routes:
       - type: rewrite
         source: /*
         destination: /index.html
 
   - type: web
-    name: arogya-rural-api-shwet0007
+    name: arogya-setu-api
     runtime: docker
     plan: free
     region: singapore
@@ -24,17 +31,22 @@ services:
     envVars:
       - key: SERVER_PORT
         value: 10000
+      # Fit the 512 MB free instance and use clinic time for scheduling.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Duser.timezone=Asia/Kolkata
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
       - key: DATABASE_URL
         fromDatabase:
-          name: arogya-rural-db-shwet0007
+          name: arogya-setu-db
           property: connectionString
       - key: DB_USERNAME
         fromDatabase:
-          name: arogya-rural-db-shwet0007
+          name: arogya-setu-db
           property: user
       - key: DB_PASSWORD
         fromDatabase:
-          name: arogya-rural-db-shwet0007
+          name: arogya-setu-db
           property: password
       - key: JWT_SECRET
         generateValue: true
@@ -46,18 +58,68 @@ services:
       - key: JPA_SHOW_SQL
         value: false
       - key: CORS_ALLOWED_ORIGINS
-        value: https://arogya-rural-web-shwet0007.onrender.com
+        value: https://arogya-setu-web.onrender.com
       - key: LOCATIONS_IMPORT_CSV
         value: data/render-demo-locations.csv
+
+      # First administrator. Created on startup only if the email does not exist; existing
+      # credentials are never changed. Render asks for both values when the Blueprint is created.
+      - key: SPRING_PROFILES_ACTIVE
+        value: bootstrap-admin
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      # At least 12 characters.
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+
       - key: AI_SERVICE_BASE_URL
-        value: https://arogya-rural-ai-shwet0007.onrender.com
+        value: https://arogya-setu-ai.onrender.com
+      # Generous timeouts: the AI service may be waking from sleep on the free plan.
       - key: AI_SERVICE_CONNECT_TIMEOUT
         value: 30s
       - key: AI_SERVICE_READ_TIMEOUT
-        value: 60s
+        value: 90s
       # Must equal AI_SERVICE_SHARED_SECRET on the AI service. Set the same random value on both.
       - key: AI_SERVICE_SHARED_SECRET
         sync: false
+
+      # Twilio calling agent (patient-requested keypad calls). Render's HTTPS URL replaces ngrok.
+      # Calling cannot be switched on in the admin portal until all three TWILIO_* values are set.
+      - key: PUBLIC_BASE_URL
+        value: https://arogya-setu-api.onrender.com
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      # On a trial account: the trial number Twilio assigned to the verified recipient (error 573002 otherwise).
+      - key: TWILIO_FROM_NUMBER
+        sync: false
+      - key: VOICE_PROVIDER
+        value: twilio
+      - key: VOICE_CALLING_ENABLED
+        value: true
+      - key: VOICE_DEPLOYMENT
+        value: production
+      - key: VOICE_SIMULATION_ENABLED
+        value: false
+      - key: VOICE_INTERACTION_MODE
+        value: structured
+      - key: VOICE_SELF_SERVICE_CONSENT_ONLY
+        value: true
+      - key: VOICE_SELF_SERVICE_ANY_TIME
+        value: true
+      # Trial-account settings (same as the verified local setup). Set both to false after upgrading Twilio.
+      - key: VOICE_TRIAL_MINIMAL_REQUEST
+        value: true
+      - key: VOICE_TRIAL_UNSIGNED_WEBHOOKS
+        value: true
+      - key: VOICE_MAX_CONCURRENT_CALLS
+        value: 1
+      - key: VOICE_MAX_ATTEMPTS
+        value: 1
+      - key: VOICE_MAX_DURATION_SECONDS
+        value: 180
+
       # Opt-in features; switch one to true to enable it. See README "Optional Features".
       - key: FEATURE_EXPLAIN_ENABLED
         value: false
@@ -73,7 +135,7 @@ services:
         value: false
 
   - type: web
-    name: arogya-rural-ai-shwet0007
+    name: arogya-setu-ai
     runtime: python
     plan: free
     region: singapore
@@ -95,6 +157,9 @@ services:
         value: gemini-3.7-flash
       - key: GEMINI_TIMEOUT_SECONDS
         value: 30
+      # Render's Python runtime has no Tesseract binary; Gemini reads prescription images instead.
+      - key: PRESCRIPTION_OCR_ENGINE
+        value: gemini
       - key: RAG_EMBEDDING_MODEL
         value: sentence-transformers/all-MiniLM-L6-v2
       - key: RAG_TOP_K
@@ -110,7 +175,7 @@ services:
         value: int8
 
 databases:
-  - name: arogya-rural-db-shwet0007
+  - name: arogya-setu-db
     plan: free
     region: singapore
     databaseName: arogya_rural

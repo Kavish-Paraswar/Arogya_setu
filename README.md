@@ -31,6 +31,11 @@ The system supports three roles:
 
 Each role has protected routes, role-specific dashboards, and database-scoped access.
 
+## Deployment
+
+The full stack (frontend, Spring Boot API, AI service, PostgreSQL) deploys to Render from `render.yaml`.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for step-by-step instructions.
+
 ## Quick Start: How to Run the Project
 
 Run the project with three local services:

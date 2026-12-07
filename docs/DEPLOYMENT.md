@@ -1,0 +1,108 @@
+# Deploying Arogya Rural on Render (free tier)
+
+The whole stack is defined in [`render.yaml`](../render.yaml) (a Render Blueprint):
+
+| Service | Render type | URL after deploy |
+|---|---|---|
+| `arogya-setu-web` | Static site (React build) | https://arogya-setu-web.onrender.com |
+| `arogya-setu-api` | Docker web service (Spring Boot) | https://arogya-setu-api.onrender.com |
+| `arogya-setu-ai` | Python web service (FastAPI) | https://arogya-setu-ai.onrender.com |
+| `arogya-setu-db` | PostgreSQL | internal only |
+
+Verified before release: the API image boots on PostgreSQL 16 inside a 512 MB memory limit (about 340 MB used). The full flow passes: admin login, publishing a slot, booking, medical record, prescription, record search, admin lists, voice tables. A production frontend build also logs in through a real browser.
+
+---
+
+## 1. Before you start (about 10 minutes)
+
+Have these ready:
+
+1. **A Render account** (https://render.com). Sign up **with GitHub**, so Render can see the `Arogya_setu` repository.
+2. **Gemini API key** from https://aistudio.google.com/apikey
+3. **A shared secret** for API ↔ AI service calls. Generate a random string, for example:
+   ```powershell
+   [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Max 256 }))
+   ```
+4. **Admin login** you want to use: an email address and a password of at least 12 characters.
+5. **Twilio** (for the calling agent): Account SID, Auth Token, and the From number (see section 5).
+
+## 2. Create the Blueprint
+
+1. Render Dashboard → **New +** → **Blueprint**.
+2. Connect GitHub if asked, then pick the **Swaraj2410/Arogya_setu** repository, branch **main**.
+3. Render reads `render.yaml` and lists 3 services and 1 database. It asks for the values marked "sync: false":
+
+| Service | Variable | Value |
+|---|---|---|
+| arogya-setu-api | `BOOTSTRAP_ADMIN_EMAIL` | your admin email |
+| arogya-setu-api | `BOOTSTRAP_ADMIN_PASSWORD` | 12+ characters |
+| arogya-setu-api | `AI_SERVICE_SHARED_SECRET` | the shared secret (step 1.3) |
+| arogya-setu-api | `TWILIO_ACCOUNT_SID` | `AC…` |
+| arogya-setu-api | `TWILIO_AUTH_TOKEN` | Twilio auth token |
+| arogya-setu-api | `TWILIO_FROM_NUMBER` | `+1…` (E.164 format) |
+| arogya-setu-ai | `GEMINI_API_KEY` | Gemini key |
+| arogya-setu-ai | `AI_SERVICE_SHARED_SECRET` | **the same** shared secret |
+
+   > Admin email and password are required. The API refuses to start without them.
+   > Twilio values may be left empty; the app works, and calling just can't be switched on until they're set.
+
+4. Click **Apply**. The first build takes about 10–15 minutes (the AI service downloads its ML libraries).
+
+### If a name is taken
+Render URLs come from the service names. If Render shows a URL with an extra random suffix (for example `arogya-setu-api-x7k2.onrender.com`), update these values in the Render dashboard (**Service → Environment**) and redeploy:
+
+| Where | Variable | Set to |
+|---|---|---|
+| arogya-setu-web | `VITE_API_URL` | `https://<actual-api-host>/api` |
+| arogya-setu-api | `CORS_ALLOWED_ORIGINS` | `https://<actual-web-host>` |
+| arogya-setu-api | `AI_SERVICE_BASE_URL` | `https://<actual-ai-host>` |
+| arogya-setu-api | `PUBLIC_BASE_URL` | `https://<actual-api-host>` |
+
+Changing `VITE_API_URL` needs **Manual Deploy → Clear build cache & deploy** on the web service, because it is baked in at build time.
+
+## 3. Check the deployment
+
+Open each one (on the free plan the first request after idling can take about a minute):
+
+- [ ] https://arogya-setu-api.onrender.com/health → `{"status":"ok"}`
+- [ ] https://arogya-setu-ai.onrender.com/health → `{"status":"ok", ...}`
+- [ ] https://arogya-setu-web.onrender.com → landing page
+- [ ] Log in with the admin email and password → admin overview
+- [ ] Register a patient (the demo location data covers Maharashtra → Pune), register a doctor, approve the doctor as admin, publish a slot, then book it
+
+For the full feature checklist, see [TESTING_GUIDE.md](TESTING_GUIDE.md).
+
+## 4. Updating the app
+
+Every push to `main` redeploys automatically (Render's auto-deploy is on for Blueprint services). CI (`.github/workflows/ci.yml`) runs the backend, AI and frontend tests on the same push.
+
+## 5. Calling agent on Render
+
+Render gives the API a public HTTPS URL, so **ngrok is not needed** in production. `PUBLIC_BASE_URL` points Twilio's callbacks at the API.
+
+1. Twilio Console → **Phone Numbers → Verified Caller IDs**: verify every phone number you want to call (trial accounts can only call verified numbers).
+2. Set `TWILIO_FROM_NUMBER` to the trial number Twilio assigned for those recipients. A mismatch gives Twilio error **573002** ("From number isn't assigned to this verified recipient").
+3. Log in as admin → **Calls & follow-ups** → **Enable calling**. If it says "Provider is not configured", one of the three `TWILIO_*` values is missing or malformed.
+4. As a patient: Calls & follow-ups → save phone + consent → **Call Me** → answer the call and enter the 6-digit code.
+
+After upgrading Twilio from trial to paid, set `VOICE_TRIAL_MINIMAL_REQUEST=false` and `VOICE_TRIAL_UNSIGNED_WEBHOOKS=false`. This turns on full Twilio signature validation and status callbacks.
+
+## 6. Free-tier limits
+
+| Limit | Effect | Workaround |
+|---|---|---|
+| Services sleep after 15 min idle | First request takes about 1 minute; a call request may wait for the API to wake | Paid "Starter" plan, or an uptime pinger on `/health` |
+| **Free PostgreSQL is deleted after 30 days** | All data is lost; the API then fails to start | Upgrade the DB to a paid plan, or recreate it before expiry (Render emails you) |
+| Ephemeral disk | **Doctor verification documents** (stored under `uploads/`) are lost when the API restarts or redeploys | Paid plan with a persistent disk mounted at `/app/uploads`, or ask the doctor to re-upload before approval |
+| 512 MB RAM | Fine for the API (about 340 MB). The AI service loads Whisper and embeddings on demand | Paid plan if the AI service restarts under load |
+| No Tesseract on Render Python | OCR uses Gemini vision (`PRESCRIPTION_OCR_ENGINE=gemini`) | — |
+
+## 7. Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| API deploy fails right after start | Logs: "Set BOOTSTRAP_ADMIN_EMAIL…" means admin values are missing. "JWT secret" means `JWT_SECRET` was removed |
+| Frontend loads but login fails with a network error | `VITE_API_URL` is wrong (rebuild with a cleared cache), or `CORS_ALLOWED_ORIGINS` doesn't match the web URL exactly |
+| AI features say "temporarily unavailable" | AI service asleep (retry), `GEMINI_API_KEY` missing, or the two `AI_SERVICE_SHARED_SECRET` values differ |
+| Call never rings | Admin calling switch off, `TWILIO_*` missing, unverified recipient, or 573002 (see section 5). The call history shows the error code |
+| API stops working about 30 days after creation | The free DB expired (section 6) |
