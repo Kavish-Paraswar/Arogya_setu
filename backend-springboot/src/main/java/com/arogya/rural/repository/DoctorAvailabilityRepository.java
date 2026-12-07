@@ -18,14 +18,14 @@ public interface DoctorAvailabilityRepository extends JpaRepository<DoctorAvaila
             join fetch d.specialization
             where (:publicOnly = false or a.status = 'available') and (:doctorId is null or d.id = :doctorId)
               and (:publicOnly = false or (d.verificationStatus = 'verified' and d.user.accountStatus = 'active'))
-              and (:exactDate is null or a.availableDate = :exactDate)
-              and (:fromDate is null or a.availableDate >= :fromDate)
-              and (:toDate is null or a.availableDate <= :toDate)
+              and (cast(:exactDate as LocalDate) is null or a.availableDate = :exactDate)
+              and (cast(:fromDate as LocalDate) is null or a.availableDate >= :fromDate)
+              and (cast(:toDate as LocalDate) is null or a.availableDate <= :toDate)
               and (:specializationId is null or d.specialization.id = :specializationId)
-              and (:state is null or lower(trim(a.state)) = lower(trim(:state)))
-              and (:district is null or lower(trim(a.district)) = lower(trim(:district)))
-              and (:taluka is null or lower(trim(a.taluka)) = lower(trim(:taluka)))
-              and (:village is null or lower(trim(a.village)) = lower(trim(:village)))
+              and (cast(:state as String) is null or lower(trim(a.state)) = lower(trim(cast(:state as String))))
+              and (cast(:district as String) is null or lower(trim(a.district)) = lower(trim(cast(:district as String))))
+              and (cast(:taluka as String) is null or lower(trim(a.taluka)) = lower(trim(cast(:taluka as String))))
+              and (cast(:village as String) is null or lower(trim(a.village)) = lower(trim(cast(:village as String))))
             order by a.availableDate asc, a.startTime asc
             """)
     List<DoctorAvailability> search(

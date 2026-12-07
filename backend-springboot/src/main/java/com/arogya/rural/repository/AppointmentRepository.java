@@ -29,8 +29,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
             join fetch d.specialization
             join fetch a.patient p
             join fetch p.user
-            where (:status is null or a.status = :status)
-              and (:date is null or a.appointmentDate = :date)
+            where (cast(:status as String) is null or a.status = :status)
+              and (cast(:date as LocalDate) is null or a.appointmentDate = :date)
               and (:doctorId is null or d.id = :doctorId)
               and (:patientId is null or p.id = :patientId)
             order by a.appointmentDate desc, a.appointmentTime asc

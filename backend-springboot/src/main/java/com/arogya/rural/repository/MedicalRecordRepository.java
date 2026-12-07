@@ -19,12 +19,12 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, Lo
             join fetch p.user
             where (:patientId is null or p.id = :patientId)
               and (:doctorId is null or d.id = :doctorId)
-              and (:date is null or r.visitDate = :date)
+              and (cast(:date as LocalDate) is null or r.visitDate = :date)
               and (
-                    :queryText is null
-                    or lower(r.diagnosis) like lower(concat('%', :queryText, '%'))
-                    or lower(coalesce(r.treatment, '')) like lower(concat('%', :queryText, '%'))
-                    or lower(coalesce(r.notes, '')) like lower(concat('%', :queryText, '%'))
+                    cast(:queryText as String) is null
+                    or lower(r.diagnosis) like lower(concat('%', cast(:queryText as String), '%'))
+                    or lower(coalesce(r.treatment, '')) like lower(concat('%', cast(:queryText as String), '%'))
+                    or lower(coalesce(r.notes, '')) like lower(concat('%', cast(:queryText as String), '%'))
                   )
             order by r.visitDate desc
             """)
