@@ -5,6 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings, get_settings
 from app.schemas.voice import VoiceTranscriptionResponse
@@ -14,6 +15,13 @@ logger = logging.getLogger(__name__)
 
 MAX_AUDIO_BYTES = 15 * 1024 * 1024
 SUPPORTED_LANGUAGES = {"en", "hi", "mr"}
+# Short domain vocabulary passed as Whisper's initial_prompt when VOICE_INITIAL_PROMPT_ENABLED is true.
+SYMPTOM_VOCABULARY = {
+    "en": "Patient symptoms: fever, cough, headache, stomach pain, vomiting, diarrhoea, chest pain, breathlessness, rash, dizziness.",
+    "hi": "मरीज़ के लक्षण: बुखार, खांसी, सिरदर्द, पेट दर्द, उल्टी, दस्त, सीने में दर्द, सांस फूलना, चकत्ते, चक्कर।",
+    "mr": "रुग्णाची लक्षणे: ताप, खोकला, डोकेदुखी, पोटदुखी, उलटी, जुलाब, छातीत दुखणे, धाप लागणे, पुरळ, चक्कर.",
+}
+
 SUPPORTED_AUDIO_TYPES = {
     "audio/webm",
     "video/webm",
@@ -52,13 +60,8 @@ class VoiceTranscriptionService:
 
         temp_path = self._write_temp_audio(file.filename, content)
         try:
-            segments, info = self.model.transcribe(
-                temp_path,
-                language=normalized_language,
-                beam_size=1,
-                vad_filter=True,
-            )
-            text = " ".join(segment.text.strip() for segment in segments if segment.text.strip())
+            # Model loading and decoding are CPU-bound; run them off the event loop.
+            text, info = await run_in_threadpool(self._run_transcription, temp_path, normalized_language)
         except RuntimeError as exception:
             logger.exception("Voice transcription model failed")
             raise HTTPException(
@@ -89,6 +92,23 @@ class VoiceTranscriptionService:
             )
 
         return VoiceTranscriptionResponse(text=cleaned_text, language=detected_language)
+
+    def _run_transcription(self, temp_path: str, language: str | None):
+        options = {"language": language, "beam_size": 1, "vad_filter": True}
+        prompt = self._initial_prompt(language)
+        if prompt:
+            options["initial_prompt"] = prompt
+        segments, info = self.model.transcribe(temp_path, **options)
+        # segments is lazy: the actual decoding happens while it is consumed here.
+        text = " ".join(segment.text.strip() for segment in segments if segment.text.strip())
+        return text, info
+
+    def _initial_prompt(self, language: str | None) -> str | None:
+        if not self.settings.voice_initial_prompt_enabled:
+            return None
+        if language:
+            return SYMPTOM_VOCABULARY.get(language)
+        return " ".join(SYMPTOM_VOCABULARY.values())
 
     @property
     def model(self):

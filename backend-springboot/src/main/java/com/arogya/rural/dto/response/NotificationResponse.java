@@ -12,6 +12,7 @@ import lombok.Setter;
 public class NotificationResponse {
 
     private Long id;
+    private java.time.LocalDateTime createdAt;
     private Long userId;
     private String title;
     private String message;

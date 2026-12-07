@@ -1,3 +1,5 @@
+import { ShellSkeleton } from './LoadingState';
+import { useLocale } from '../state/LocaleContext';
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../state/AuthContext';
@@ -5,14 +7,10 @@ import { useAuth } from '../state/AuthContext';
 export default function ProtectedRoute({ roles, children }) {
   const { user, isAuthenticated, loading } = useAuth();
   const location = useLocation();
+  const { translate } = useLocale();
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fbf8f1] text-sm font-semibold text-slate-700">
-        <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-700" />
-        Preparing your workspace...
-      </div>
-    );
+    return <ShellSkeleton label={translate('Preparing your workspace...')} />;
   }
 
   if (!isAuthenticated) {

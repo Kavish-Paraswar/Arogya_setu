@@ -2,6 +2,9 @@ import logging
 from io import BytesIO
 
 from fastapi import HTTPException, UploadFile, status
+from starlette.concurrency import run_in_threadpool
+
+from app.core.config import Settings, get_settings
 
 
 logger = logging.getLogger(__name__)
@@ -15,7 +18,15 @@ SUPPORTED_IMAGE_TYPES = {
 
 
 class OcrService:
+    def __init__(self, settings: Settings | None = None):
+        self.settings = settings or get_settings()
+
     async def extract_text(self, file: UploadFile) -> str:
+        content = await self.read_image(file)
+        return await self.text_from_bytes(content)
+
+    async def read_image(self, file: UploadFile) -> bytes:
+        """Validate type and size and return the image bytes."""
         if file.content_type not in SUPPORTED_IMAGE_TYPES:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -30,7 +41,9 @@ class OcrService:
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 detail="Prescription image must be 5 MB or smaller.",
             )
+        return content
 
+    async def text_from_bytes(self, content: bytes) -> str:
         try:
             from PIL import Image, UnidentifiedImageError
             import pytesseract
@@ -58,7 +71,7 @@ class OcrService:
             ) from exception
 
         try:
-            raw_text = pytesseract.image_to_string(image)
+            raw_text = await run_in_threadpool(self._tesseract, pytesseract, image)
         except pytesseract.TesseractNotFoundError as exception:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -78,6 +91,16 @@ class OcrService:
                 detail="No readable prescription text was found in the image.",
             )
         return cleaned
+
+    def _tesseract(self, pytesseract, image) -> str:
+        langs = (self.settings.ocr_tesseract_langs or "eng").strip() or "eng"
+        try:
+            return pytesseract.image_to_string(image, lang=langs)
+        except pytesseract.TesseractError:
+            if langs == "eng":
+                raise
+            logger.warning("Tesseract language packs %r are unavailable; falling back to eng", langs)
+            return pytesseract.image_to_string(image, lang="eng")
 
     @staticmethod
     def _clean_text(value: str) -> str:

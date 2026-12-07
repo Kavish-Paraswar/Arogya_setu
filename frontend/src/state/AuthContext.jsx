@@ -7,7 +7,7 @@ const AuthContext = createContext();
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const cached = localStorage.getItem('shr-user');
-    return cached ? JSON.parse(cached) : null;
+    try { return cached ? JSON.parse(cached) : null; } catch { return null; }
   });
   const [loading, setLoading] = useState(true);
 
@@ -56,6 +56,7 @@ export function AuthProvider({ children }) {
     return u;
   };
 
+  const refreshUser = async () => { const updated = await meApi(); setUser(updated); return updated; };
   const logout = () => {
     setAuthToken(null);
     setUser(null);
@@ -68,6 +69,7 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      refreshUser,
       isAuthenticated: Boolean(user)
     }),
     [user, loading]

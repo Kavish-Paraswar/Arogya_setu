@@ -21,6 +21,7 @@ public class PatientResponse {
     private String district;
     private String taluka;
     private String village;
+    private String allergies;
 
     @JsonProperty("User")
     private SimpleUserResponse user;

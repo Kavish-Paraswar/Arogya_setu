@@ -10,15 +10,21 @@ import org.springframework.web.client.RestClient;
 @EnableConfigurationProperties(AiServiceProperties.class)
 public class AiServiceConfig {
 
+    public static final String SERVICE_KEY_HEADER = "X-AI-Service-Key";
+
     @Bean
     public RestClient aiRestClient(AiServiceProperties properties) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(properties.getConnectTimeout());
         requestFactory.setReadTimeout(properties.getReadTimeout());
 
-        return RestClient.builder()
+        RestClient.Builder builder = RestClient.builder()
                 .baseUrl(properties.getBaseUrl())
-                .requestFactory(requestFactory)
-                .build();
+                .requestFactory(requestFactory);
+        String sharedSecret = properties.getSharedSecret();
+        if (sharedSecret != null && !sharedSecret.isBlank()) {
+            builder.defaultHeader(SERVICE_KEY_HEADER, sharedSecret.trim());
+        }
+        return builder.build();
     }
 }

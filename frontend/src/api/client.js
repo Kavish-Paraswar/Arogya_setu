@@ -2,6 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5001/api',
+  timeout: 30000,
   headers: { 'Content-Type': 'application/json' }
 });
 
@@ -18,7 +19,7 @@ export const setAuthToken = (token) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && !['/auth/login', '/auth/register'].includes(error.config?.url)) {
       setAuthToken(null);
       localStorage.removeItem('shr-user');
       if (window.location.pathname !== '/login') {

@@ -1,3 +1,5 @@
+import LocalizedText from './LocalizedText';
+import { apiError } from '../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText, MessageSquareText, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import { askMedicalRecords } from '../api/ai';
@@ -70,7 +72,7 @@ export default function AiMedicalRecordAssistant({ records = [], loading = false
       setAnswer(response);
     } catch (err) {
       setAnswer(null);
-      setError(err.response?.data?.message || 'AI medical record assistant is temporarily unavailable.');
+      setError(apiError(err, 'AI medical record assistant is temporarily unavailable.'));
     } finally {
       setAsking(false);
     }
@@ -86,16 +88,11 @@ export default function AiMedicalRecordAssistant({ records = [], loading = false
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
             <p className="flex items-start gap-2">
               <ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>
-                This assistant summarizes information from existing patient records. Always verify the source record before
-                making clinical decisions.
-              </span>
+              <span> <LocalizedText text="This assistant summarizes information from existing patient records. Always verify the source record before making clinical decisions." /> </span>
             </p>
           </div>
 
-          <label className="block text-sm font-medium text-slate-700">
-            Patient
-            <select
+          <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Patient" /> <select
               value={patientId}
               onChange={(event) => {
                 setPatientId(event.target.value);
@@ -113,9 +110,7 @@ export default function AiMedicalRecordAssistant({ records = [], loading = false
             </select>
           </label>
 
-          <label className="block text-sm font-medium text-slate-700">
-            Question
-            <textarea
+          <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Question" /> <textarea
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
               rows={4}
@@ -151,17 +146,13 @@ export default function AiMedicalRecordAssistant({ records = [], loading = false
             <>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <p className="flex items-center gap-2 text-sm font-semibold text-brand-700">
-                  <MessageSquareText size={18} aria-hidden="true" />
-                  Answer
-                </p>
+                  <MessageSquareText size={18} aria-hidden="true" /> <LocalizedText text="Answer" /> </p>
                 <p className="mt-3 text-sm leading-6 text-slate-700">{answer.answer}</p>
               </div>
 
               <div className="rounded-lg border border-slate-200 bg-white p-4">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
-                  <FileText size={17} className="text-brand-700" aria-hidden="true" />
-                  Sources
-                </p>
+                  <FileText size={17} className="text-brand-700" aria-hidden="true" /> <LocalizedText text="Sources" /> </p>
                 {answer.sources?.length > 0 ? (
                   <ul className="mt-3 grid gap-2">
                     {answer.sources.map((source) => (
@@ -181,9 +172,7 @@ export default function AiMedicalRecordAssistant({ records = [], loading = false
           ) : patientOptions.length > 0 ? (
             <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
-                <Sparkles size={17} className="text-brand-700" aria-hidden="true" />
-                Ask from authorized records
-              </p>
+                <Sparkles size={17} className="text-brand-700" aria-hidden="true" /> <LocalizedText text="Ask from authorized records" /> </p>
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 Answers are generated from the selected patient's medical records and linked prescriptions available to you.
               </p>

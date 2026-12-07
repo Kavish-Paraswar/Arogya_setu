@@ -12,6 +12,8 @@ import lombok.Setter;
 public class AvailabilityResponse {
 
     private Long id;
+    private String status;
+    private String cancellationReason;
     private Long doctorId;
     private String availableDate;
     private String startTime;

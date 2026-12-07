@@ -23,6 +23,8 @@ public class Notification {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(unique=true, length=100)
+    private String deliveryKey;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -39,6 +41,9 @@ public class Notification {
 
     @Column(name = "is_read", nullable = false)
     private boolean read;
+    private java.time.LocalDateTime createdAt;
+    @jakarta.persistence.PrePersist public void created() {createdAt=java.time.LocalDateTime.now();}
+
 
     public Notification(User user, String title, String message, String type) {
         this.user = user;

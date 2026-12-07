@@ -19,4 +19,5 @@ public class PatientProfileResponse {
     private String district;
     private String taluka;
     private String village;
+    private String allergies;
 }

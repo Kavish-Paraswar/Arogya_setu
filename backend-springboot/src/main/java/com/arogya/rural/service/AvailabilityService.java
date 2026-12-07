@@ -35,6 +35,8 @@ public class AvailabilityService {
     private final DoctorRepository doctorRepository;
     private final AppointmentRepository appointmentRepository;
     private final ResponseMapper responseMapper;
+    private final com.arogya.rural.repository.DoctorLeaveRepository leaves;
+    private final com.arogya.rural.config.ClinicTime clinicTime;
 
     @Transactional(readOnly = true)
     public List<AvailabilityResponse> listAvailability(
@@ -46,10 +48,17 @@ public class AvailabilityService {
             String taluka,
             String village
     ) {
+        return listAvailability(currentUser,requestedDoctorId,date,state,district,taluka,village,null,null,null);
+    }
+    @Transactional(readOnly=true)
+    public List<AvailabilityResponse> listAvailability(UserPrincipal currentUser, Long requestedDoctorId, LocalDate date, String state, String district, String taluka, String village, LocalDate from, LocalDate to, Long specialization) {
+        if(from!=null && to!=null && from.isAfter(to)) throw new BadRequestException("Start date must precede end date");
         Long doctorId = resolveDoctorIdForListing(currentUser, requestedDoctorId);
-        LocalDate fromDate = date == null ? LocalDate.now() : null;
+        LocalDate fromDate = from!=null?from:date == null && currentUser.getRole() == Role.PATIENT ? clinicTime.today() : null;
 
         List<DoctorAvailability> slots = availabilityRepository.search(
+                to, specialization,
+                currentUser.getRole() == Role.PATIENT,
                 doctorId,
                 date,
                 fromDate,
@@ -76,8 +85,9 @@ public class AvailabilityService {
         }
 
         Long doctorId = resolveDoctorIdForWrite(currentUser, request.getDoctorId());
-        Doctor doctor = doctorRepository.findById(doctorId)
+        Doctor doctor = doctorRepository.lockById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
+        ProviderGuard.requireActive(doctor);
 
         LocalDate availableDate = request.getAvailableDate();
         LocalTime startTime = request.getStartTime();
@@ -86,9 +96,10 @@ public class AvailabilityService {
         if (availableDate == null || startTime == null || endTime == null) {
             throw new BadRequestException("Missing fields");
         }
-        if (availableDate.isBefore(LocalDate.now())) {
+        if (!java.time.LocalDateTime.of(availableDate,startTime).isAfter(clinicTime.now())) {
             throw new BadRequestException("Availability date cannot be in the past");
         }
+        if(leaves.covers(doctorId,availableDate)) throw new ConflictException("This date is covered by doctor leave");
         if (!endTime.isAfter(startTime)) {
             throw new BadRequestException("End time must be after start time");
         }
@@ -125,6 +136,7 @@ public class AvailabilityService {
             throw new AccessDeniedException("Only doctors can delete availability slots");
         }
 
+        doctorRepository.lockById(availability.getDoctor().getId()).orElseThrow();
         boolean isBooked = appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatus(
                 availability.getDoctor().getId(),
                 availability.getAvailableDate(),
@@ -135,7 +147,7 @@ public class AvailabilityService {
             throw new ConflictException("Cannot delete a slot with a booked appointment");
         }
 
-        availabilityRepository.delete(availability);
+        availability.setStatus("cancelled"); availability.setCancelledAt(java.time.LocalDateTime.now()); availability.setCancelledBy(currentUser.getId()); availability.setCancellationReason("Visit cancelled by provider");
     }
 
     private Long resolveDoctorIdForListing(UserPrincipal currentUser, Long requestedDoctorId) {

@@ -1,0 +1,10 @@
+{
+  "on_http_request": [
+    {
+      "expressions": [
+        "req.method != 'POST' || !(req.url.path in ['/api/webhooks/twilio/voice', '/api/webhooks/twilio/gather', '/api/webhooks/twilio/status'])"
+      ],
+      "actions": [{"type": "deny", "config": {"status_code": 404}}]
+    }
+  ]
+}

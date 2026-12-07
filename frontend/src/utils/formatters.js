@@ -1,3 +1,4 @@
+const uiLocale = () => ({en:'en-IN', hi:'hi-IN', mr:'mr-IN'}[globalThis.localStorage?.getItem('arogya-language')] || 'en-IN');
 export const LOCATION_FIELDS = ['state', 'district', 'taluka', 'village'];
 
 export const trimText = (value) => (value === undefined || value === null ? '' : String(value).trim());
@@ -37,7 +38,7 @@ export const formatTime = (value) => {
 
   const date = new Date();
   date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
-  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' });
 };
 
 export const formatTimeRange = (source = {}) => `${formatTime(source.startTime)} - ${formatTime(source.endTime)}`;
@@ -46,7 +47,7 @@ export const formatDate = (value) => {
   if (!value) return '';
   const [year, month, day] = String(value).split('-').map(Number);
   if (!year || !month || !day) return value;
-  return new Date(year, month - 1, day).toLocaleDateString([], {
+  return new Date(year, month - 1, day).toLocaleDateString(uiLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
@@ -57,7 +58,7 @@ export const formatShortDate = (value) => {
   if (!value) return '';
   const [year, month, day] = String(value).split('-').map(Number);
   if (!year || !month || !day) return value;
-  return new Date(year, month - 1, day).toLocaleDateString([], {
+  return new Date(year, month - 1, day).toLocaleDateString(uiLocale(), {
     day: 'numeric',
     month: 'short'
   });
@@ -81,10 +82,10 @@ export const getRelativeDayLabel = (value) => {
 
 export const formatCurrency = (value) => {
   const amount = Number(value || 0);
-  return new Intl.NumberFormat('en-IN', {
+  return new Intl.NumberFormat(uiLocale(), {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: 0
+    minimumFractionDigits: 2, maximumFractionDigits: 2
   }).format(amount);
 };
 

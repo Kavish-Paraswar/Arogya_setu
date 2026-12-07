@@ -1,30 +1,36 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import PatientDashboard from './pages/PatientDashboard';
-import DoctorDashboard from './pages/DoctorDashboard';
-import AdminDashboard from './pages/AdminDashboard';
-import AppointmentPage from './pages/AppointmentPage';
-import MedicalRecordsPage from './pages/MedicalRecordsPage';
-import NotificationsPage from './pages/NotificationsPage';
-import DoctorsPage from './pages/DoctorsPage';
-import DoctorDetailsPage from './pages/DoctorDetailsPage';
-import VillageVisitsPage from './pages/VillageVisitsPage';
-import PrescriptionsPage from './pages/PrescriptionsPage';
-import AIAssistantPage from './pages/AIAssistantPage';
-import ProfilePage from './pages/ProfilePage';
-import NotFound from './pages/NotFound';
 import ProtectedRoute from './components/ProtectedRoute';
+import ShellSkeleton from './components/ShellSkeleton';
 import { useAuth } from './state/AuthContext';
+const ReceiptsPage = lazy(() => import('./pages/ReceiptsPage'));
+const CommunicationPage = lazy(() => import('./pages/CommunicationPage'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const PatientDashboard = lazy(() => import('./pages/PatientDashboard'));
+const DoctorDashboard = lazy(() => import('./pages/DoctorDashboard'));
+const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'));
+const AdminListPage = lazy(() => import('./pages/admin/AdminListPage'));
+const AdminDetailPage = lazy(() => import('./pages/admin/AdminDetailPage'));
+const AppointmentPage = lazy(() => import('./pages/AppointmentPage'));
+const MedicalRecordsPage = lazy(() => import('./pages/MedicalRecordsPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const DoctorsPage = lazy(() => import('./pages/DoctorsPage'));
+const DoctorDetailsPage = lazy(() => import('./pages/DoctorDetailsPage'));
+const VillageVisitsPage = lazy(() => import('./pages/VillageVisitsPage'));
+const PrescriptionsPage = lazy(() => import('./pages/PrescriptionsPage'));
+const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 export default function App() {
   const { user } = useAuth();
 
   return (
-    <Routes>
+    <Suspense fallback={<ShellSkeleton label="Loading page…" />}><Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/communications" element={<ProtectedRoute roles={['patient', 'doctor', 'admin']}><CommunicationPage /></ProtectedRoute>} />
       <Route path="/login" element={user ? <Navigate to={`/${user.role}`} /> : <LoginPage />} />
       <Route path="/register" element={user ? <Navigate to={`/${user.role}`} /> : <RegisterPage />} />
 
@@ -48,7 +54,7 @@ export default function App() {
         path="/admin"
         element={
           <ProtectedRoute roles={['admin']}>
-            <AdminDashboard />
+            <AdminOverviewPage />
           </ProtectedRoute>
         }
       />
@@ -138,7 +144,11 @@ export default function App() {
         }
       />
 
+      {['doctors','patients','appointments','schedules','invoices','audit-logs'].map(kind => <Route key={kind} path={`/admin/${kind}`} element={<ProtectedRoute roles={['admin']}><AdminListPage kind={kind} /></ProtectedRoute>} />)}
+      {['doctors','patients','invoices'].map(kind => <Route key={kind} path={`/admin/${kind}/:id`} element={<ProtectedRoute roles={['admin']}><AdminDetailPage kind={kind} /></ProtectedRoute>} />)}
+      <Route path="/admin/reports" element={<ProtectedRoute roles={['admin']}><AdminOverviewPage reports /></ProtectedRoute>} />
+      <Route path="/receipts" element={<ProtectedRoute roles={['patient']}><ReceiptsPage /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
-    </Routes>
+    </Routes></Suspense>
   );
 }

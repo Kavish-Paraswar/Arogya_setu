@@ -14,6 +14,8 @@ public class FollowUpReminderRequest {
 
     @NotNull
     private Long patientId;
+    private Long sourceAppointmentId;
+    private Long sourceMedicalRecordId;
 
     @NotNull
     private LocalDate followUpDate;

@@ -33,7 +33,15 @@ public class User {
     private String email;
 
     @Column(name = "password_hash", nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String passwordHash;
+
+    @Column(nullable=false, columnDefinition="varchar(20) default 'active'")
+    private String accountStatus = "active";
+    @Column(nullable=false, columnDefinition="integer default 0")
+    private int tokenVersion;
+    @Column(length=5)
+    private String preferredLanguage = "en";
 
     @Column(nullable = false, length = 20)
     private Role role;

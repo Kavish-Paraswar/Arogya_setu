@@ -38,6 +38,9 @@ services:
           property: password
       - key: JWT_SECRET
         generateValue: true
+      # Fail fast if JWT_SECRET is ever missing instead of using the public default.
+      - key: APP_REQUIRE_STRONG_SECRETS
+        value: true
       - key: JPA_DDL_AUTO
         value: update
       - key: JPA_SHOW_SQL
@@ -52,6 +55,22 @@ services:
         value: 30s
       - key: AI_SERVICE_READ_TIMEOUT
         value: 60s
+      # Must equal AI_SERVICE_SHARED_SECRET on the AI service. Set the same random value on both.
+      - key: AI_SERVICE_SHARED_SECRET
+        sync: false
+      # Opt-in features; switch one to true to enable it. See README "Optional Features".
+      - key: FEATURE_EXPLAIN_ENABLED
+        value: false
+      - key: FEATURE_PREVISIT_SUMMARY_ENABLED
+        value: false
+      - key: FEATURE_NO_SHOW_ENABLED
+        value: false
+      - key: FEATURE_DEMAND_FORECAST_ENABLED
+        value: false
+      - key: FEATURE_TRIAGE_TRENDS_ENABLED
+        value: false
+      - key: FEATURE_ALLERGY_CHECK_ENABLED
+        value: false
 
   - type: web
     name: arogya-rural-ai-shwet0007
@@ -67,6 +86,11 @@ services:
         value: 3.11.11
       - key: GEMINI_API_KEY
         sync: false
+      # Must equal AI_SERVICE_SHARED_SECRET on the API service.
+      - key: AI_SERVICE_SHARED_SECRET
+        sync: false
+      - key: AI_SERVICE_EXPOSE_DOCS
+        value: false
       - key: GEMINI_MODEL
         value: gemini-3.7-flash
       - key: GEMINI_TIMEOUT_SECONDS
@@ -75,6 +99,9 @@ services:
         value: sentence-transformers/all-MiniLM-L6-v2
       - key: RAG_TOP_K
         value: 4
+      # Fresh Render instances have no cached model; allow a one-time download.
+      - key: RAG_EMBEDDING_OFFLINE
+        value: false
       - key: VOICE_MODEL
         value: base
       - key: VOICE_DEVICE

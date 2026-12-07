@@ -38,6 +38,9 @@ public class AppointmentService {
     private final DoctorAvailabilityRepository availabilityRepository;
     private final NotificationRepository notificationRepository;
     private final ResponseMapper responseMapper;
+    private final InvoiceService invoiceService;
+    private final com.arogya.rural.voice.VoiceWorkflow voiceWorkflow;
+    private final com.arogya.rural.config.ClinicTime clinicTime;
 
     @Transactional(readOnly = true)
     public List<AppointmentResponse> listAppointments(
@@ -85,15 +88,17 @@ public class AppointmentService {
         if (patientId == null || doctorId == null || appointmentDate == null || appointmentTime == null) {
             throw new BadRequestException("Missing fields");
         }
-        if (appointmentDate.isBefore(LocalDate.now())) {
+        if (!java.time.LocalDateTime.of(appointmentDate, appointmentTime).isAfter(clinicTime.now())) {
             throw new BadRequestException("Appointment date cannot be in the past");
         }
 
         Patient patient = patientRepository.findById(patientId)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
-        Doctor doctor = doctorRepository.findById(doctorId)
+        Doctor doctor = doctorRepository.lockById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
+        ProviderGuard.requireActive(doctor);
 
+        if (!"active".equals(patient.getUser().getAccountStatus())) throw new AccessDeniedException("Patient account is suspended");
         ensureSlotIsAvailable(doctorId, appointmentDate, appointmentTime);
         ensureSlotIsNotBooked(doctorId, appointmentDate, appointmentTime);
 
@@ -104,8 +109,10 @@ public class AppointmentService {
         appointment.setAppointmentTime(appointmentTime);
         appointment.setReason(request.getReason());
         appointment.setStatus(AppointmentStatus.BOOKED);
+        snapshotLocation(appointment);
 
         Appointment saved = appointmentRepository.save(appointment);
+        voiceWorkflow.appointmentChanged(saved, false);
         createBookingNotifications(patient, doctor, appointmentDate, appointmentTime);
 
         return appointmentRepository.findByIdWithDetails(saved.getId())
@@ -115,10 +122,11 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponse updateAppointment(UserPrincipal currentUser, Long appointmentId, UpdateAppointmentRequest request) {
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = lockAppointment(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Not found"));
         ensureCanAccessAppointment(currentUser, appointment);
 
+        if (currentUser.getRole() == Role.DOCTOR) ProviderGuard.requireActive(appointment.getDoctor());
         AppointmentStatus requestedStatus = parseStatusStrict(request.getStatus());
         if (currentUser.getRole() == Role.PATIENT
                 && requestedStatus != null
@@ -136,7 +144,7 @@ public class AppointmentService {
                 ? appointment.getStatus()
                 : requestedStatus;
 
-        if (request.getAppointmentDate() != null && request.getAppointmentDate().isBefore(LocalDate.now())) {
+        if ((request.getAppointmentDate()!=null || request.getAppointmentTime()!=null) && !java.time.LocalDateTime.of(nextDate,nextTime).isAfter(clinicTime.now())) {
             throw new BadRequestException("Appointment date cannot be in the past");
         }
         if ((request.getAppointmentDate() != null || request.getAppointmentTime() != null)
@@ -145,6 +153,10 @@ public class AppointmentService {
             ensureSlotIsNotBookedExceptCurrent(appointment.getDoctor().getId(), nextDate, nextTime, appointment.getId());
         }
 
+        if (appointment.getStatus()!=AppointmentStatus.BOOKED && (request.getAppointmentDate()!=null || request.getAppointmentTime()!=null || request.getReason()!=null)) throw new ConflictException("Finished appointments cannot be edited");
+        boolean changed=nextStatus!=appointment.getStatus() || !nextDate.equals(appointment.getAppointmentDate()) || !nextTime.equals(appointment.getAppointmentTime());
+        if (nextStatus == AppointmentStatus.BOOKED) ProviderGuard.requireActive(appointment.getDoctor());
+        if (appointment.getStatus() != AppointmentStatus.BOOKED && nextStatus != appointment.getStatus()) throw new ConflictException("Completed or cancelled appointments cannot be reopened");
         if (requestedStatus != null) {
             appointment.setStatus(requestedStatus);
         }
@@ -158,7 +170,10 @@ public class AppointmentService {
             appointment.setReason(request.getReason());
         }
 
-        Appointment saved = appointmentRepository.save(appointment);
+        if (request.getAppointmentDate() != null || request.getAppointmentTime() != null) snapshotLocation(appointment);
+        Appointment saved = appointmentRepository.saveAndFlush(appointment);
+        if(changed) { notifyChange(saved); voiceWorkflow.appointmentChanged(saved, false); }
+        if (saved.getStatus() == AppointmentStatus.COMPLETED) invoiceService.ensureInvoice(saved);
         return appointmentRepository.findByIdWithDetails(saved.getId())
                 .map(responseMapper::toAppointmentResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
@@ -166,7 +181,7 @@ public class AppointmentService {
 
     @Transactional
     public void deleteAppointment(UserPrincipal currentUser, Long appointmentId) {
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = lockAppointment(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Not found"));
 
         if (currentUser.getRole() == Role.PATIENT) {
@@ -179,7 +194,24 @@ public class AppointmentService {
             throw new AccessDeniedException("Only patients can delete their appointments");
         }
 
-        appointmentRepository.delete(appointment);
+        if (appointment.getStatus() == AppointmentStatus.COMPLETED) throw new ConflictException("Completed appointments are retained");
+        if(appointment.getStatus()!=AppointmentStatus.CANCELLED) { appointment.setStatus(AppointmentStatus.CANCELLED); appointmentRepository.saveAndFlush(appointment); notifyChange(appointment); voiceWorkflow.appointmentChanged(appointment, false); }
+    }
+
+    private java.util.Optional<Appointment> lockAppointment(Long id) {
+        Long doctorId=appointmentRepository.findDoctorId(id).orElseThrow(()->new ResourceNotFoundException("Appointment not found"));
+        doctorRepository.lockById(doctorId).orElseThrow(()->new ResourceNotFoundException("Doctor not found"));
+        return appointmentRepository.lockById(id);
+    }
+    private void notifyChange(Appointment a) {
+        String message="Appointment #"+a.getId()+" is "+a.getStatus().getValue()+" for "+a.getAppointmentDate()+" at "+a.getAppointmentTime();
+        notificationRepository.saveAll(List.of(new Notification(a.getPatient().getUser(),"Appointment updated",message,"appointment"),new Notification(a.getDoctor().getUser(),"Appointment updated",message,"appointment")));
+    }
+
+    private void snapshotLocation(Appointment appointment) {
+        var slot = availabilityRepository.findByDoctorIdAndAvailableDateAndStartTime(appointment.getDoctor().getId(), appointment.getAppointmentDate(), appointment.getAppointmentTime())
+                .orElseThrow(() -> new BadRequestException("Selected schedule is unavailable"));
+        appointment.setState(slot.getState()); appointment.setDistrict(slot.getDistrict()); appointment.setTaluka(slot.getTaluka()); appointment.setVillage(slot.getVillage());
     }
 
     private Long resolvePatientIdForBooking(UserPrincipal currentUser, Long requestedPatientId) {
@@ -214,14 +246,10 @@ public class AppointmentService {
     }
 
     private void ensureSlotIsAvailable(Long doctorId, LocalDate appointmentDate, LocalTime appointmentTime) {
-        boolean slotExists = availabilityRepository.existsByDoctorIdAndAvailableDateAndStartTime(
-                doctorId,
-                appointmentDate,
-                appointmentTime
-        );
-        if (!slotExists) {
-            throw new BadRequestException("Selected slot is not available for this doctor");
-        }
+        var slot=availabilityRepository.findByDoctorIdAndAvailableDateAndStartTime(doctorId,appointmentDate,appointmentTime)
+            .orElseThrow(()->new BadRequestException("Selected slot is not available for this doctor"));
+        if(!"available".equals(slot.getStatus())) throw new ConflictException("This visit has been cancelled");
+
     }
 
     private void ensureSlotIsNotBooked(Long doctorId, LocalDate appointmentDate, LocalTime appointmentTime) {

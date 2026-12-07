@@ -1,3 +1,4 @@
+import LocalizedText from './LocalizedText';
 import React, { useEffect, useState } from 'react';
 import { fetchDistricts, fetchStates, fetchTalukas, fetchVillages } from '../api/locations';
 
@@ -69,7 +70,7 @@ export default function LocationSelect({
     <>
       {levels.map((level) => (
         <label key={level.field} className={labelClassName}>
-          {level.label}
+          <LocalizedText text={level.label} />
           <select
             value={level.selected?.code ?? ''}
             onChange={(event) => update(level, event.target.value)}
@@ -89,12 +90,11 @@ export default function LocationSelect({
           {level.enabled && level.data.error && (
             <span role="alert" className="mt-1 block text-xs text-rose-600">
               Could not load {level.label.toLowerCase()}s.{' '}
-              <button type="button" className="underline" onClick={level.data.retry}>Try again</button>
+              <button type="button" className="underline" onClick={level.data.retry}><LocalizedText text="Try again" /></button>
             </span>
           )}
           {level.enabled && !level.data.loading && !level.data.error && level.data.options.length === 0 && (
-            <span className="mt-1 block text-xs text-amber-600">
-              No {level.label.toLowerCase()}s available for this selection.
+            <span className="mt-1 block text-xs text-amber-600"> <LocalizedText text="No" /> {level.label.toLowerCase()}s available for this selection.
             </span>
           )}
         </label>

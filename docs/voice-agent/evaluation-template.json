@@ -1,0 +1,15 @@
+{
+  "purpose": "Blank worksheet: duplicate one record per scenario and mode. Null means not measured.",
+  "scenario_catalog": ["attendance acknowledgement", "follow-up callback", "wrong person", "opt out", "silence", "invalid input", "provider timeout", "duplicate callback", "prompt injection", "reschedule proposal", "authenticated confirmation", "slot taken before confirmation", "interruption", "disconnect", "expired session"],
+  "record_template": {
+    "scenario_id": null, "mode": null, "language": null, "provider_mode": null,
+    "model_and_voice_config": null, "consenting_tester_reference": null,
+    "expected_intent": null, "actual_intent": null, "expected_backend_action": null,
+    "actual_backend_action": null, "task_completed": null, "false_mutation": null,
+    "completion_seconds": null, "turns": null, "response_latency_ms": null,
+    "staff_escalation": null, "failure_recovered": null, "cost_currency": null,
+    "actual_cost": null, "estimated_cost": null, "estimate_basis": null,
+    "excluded": null, "exclusion_reason": null, "notes_without_patient_data": null
+  },
+  "reporting_rules": ["Separate mock from live", "Report denominator and exclusions for every rate", "Do not infer clinical completion or reduced no-shows from call outcomes", "Report live language results only after speech testing", "Keep actual and estimated cost separate"]
+}

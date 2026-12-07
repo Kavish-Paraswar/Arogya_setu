@@ -53,6 +53,10 @@ public class Patient {
     @Column(length = 80)
     private String village;
 
+    /** Free-text known allergies (opt-in allergy check). Nullable; absent rows behave as before. */
+    @Column(length = 500)
+    private String allergies;
+
     public Patient(User user) {
         this.user = user;
     }

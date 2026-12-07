@@ -1,7 +1,10 @@
+import LocalizedText from '../components/LocalizedText';
+import { apiError } from '../utils/apiError';
 import React, { useEffect, useState } from 'react';
 import { Pill } from 'lucide-react';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
+import { SkeletonList } from '../components/LoadingState';
 import PrescriptionCard from '../components/PrescriptionCard';
 import SectionCard from '../components/SectionCard';
 import DashboardLayout from '../layouts/DashboardLayout';
@@ -25,7 +28,7 @@ export default function PrescriptionsPage() {
         });
         setItems(data || []);
       } catch (err) {
-        setError(err.response?.data?.message || 'We could not load prescriptions.');
+        setError(apiError(err, 'We could not load prescriptions.'));
         setItems([]);
       } finally {
         setLoading(false);
@@ -43,13 +46,13 @@ export default function PrescriptionsPage() {
       />
 
       <SectionCard title="Prescription Documents" action={<span className="text-sm text-slate-500">{items.length} total</span>}>
-        {error && <p className="mb-4 rounded-md bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p>}
+        {error && <p role="alert" className="mb-4 rounded-md border border-danger-600/20 bg-danger-50 px-3 py-2 text-sm font-medium text-danger-700">{error}</p>}
         {loading ? (
-          <p className="text-sm text-slate-600">Loading prescriptions...</p>
+          <SkeletonList rows={2} label="Loading prescriptions..." />
         ) : items.length > 0 ? (
           <div className="grid gap-3 lg:grid-cols-2">
             {items.map((prescription) => (
-              <PrescriptionCard key={prescription.id} prescription={prescription} />
+              <PrescriptionCard key={prescription.id} prescription={prescription} role={user?.role} />
             ))}
           </div>
         ) : (

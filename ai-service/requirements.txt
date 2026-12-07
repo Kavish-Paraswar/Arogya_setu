@@ -9,3 +9,6 @@ python-multipart>=0.0.9
 Pillow>=10.0.0
 pytesseract>=0.3.10
 faster-whisper>=1.1.0
+httpx>=0.28.1,<1
+twilio>=9.0,<10
+scikit-learn>=1.3

@@ -4,10 +4,9 @@ from functools import lru_cache
 
 from fastapi import HTTPException, status
 from google import genai
-from google.genai import errors
-from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
+from app.services.gemini_client import GeminiUnavailable, generate_json, log_unavailable, shared_client
 from app.prompts.follow_up_prompt import FOLLOW_UP_SYSTEM_PROMPT
 from app.schemas.follow_up import FOLLOW_UP_RESPONSE_SCHEMA, FollowUpAnalysisResponse, FollowUpAnalyzeRequest
 
@@ -24,38 +23,21 @@ class FollowUpService:
         self.ensure_configured()
 
         try:
-            interaction = await self.client.aio.interactions.create(
+            return await generate_json(
+                self.client,
                 model=self.settings.gemini_model,
+                system=FOLLOW_UP_SYSTEM_PROMPT,
                 input=self._build_prompt(request.consultationNotes),
-                system_instruction=FOLLOW_UP_SYSTEM_PROMPT,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": FOLLOW_UP_RESPONSE_SCHEMA,
-                },
+                schema=FOLLOW_UP_RESPONSE_SCHEMA,
+                model_cls=FollowUpAnalysisResponse,
+                timeout=self.settings.gemini_timeout_seconds,
+                label="follow-up",
             )
-            output_text = getattr(interaction, "output_text", None)
-            if not output_text:
-                raise ValueError("Gemini returned an empty follow-up analysis.")
-            return FollowUpAnalysisResponse.model_validate_json(output_text)
-        except (ValidationError, ValueError) as exception:
-            logger.warning("Gemini follow-up returned invalid structured output: %s", exception)
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="AI follow-up assistant returned an invalid analysis.",
-            ) from exception
-        except errors.APIError as exception:
-            logger.exception("Gemini follow-up API error %s: %s", exception.code, exception.message)
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Gemini API error {exception.code}: {exception.message}",
-            ) from exception
-        except Exception as exception:
-            logger.exception("Gemini follow-up analysis failed")
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="AI follow-up assistant is temporarily unavailable.",
-            ) from exception
+        except GeminiUnavailable as failure:
+            # Provider details stay in server logs; callers only ever see these fixed messages.
+            log_unavailable("follow-up", failure)
+            detail = "AI follow-up assistant returned an invalid analysis." if failure.reason == "invalid_output" else "AI follow-up assistant is temporarily unavailable."
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=detail) from failure
 
     def ensure_configured(self) -> None:
         if not self.settings.gemini_api_key:
@@ -76,7 +58,7 @@ class FollowUpService:
     @property
     def client(self) -> genai.Client:
         if self._client is None:
-            self._client = genai.Client(api_key=self.settings.gemini_api_key)
+            self._client = shared_client(self.settings.gemini_api_key)
         return self._client
 
 
