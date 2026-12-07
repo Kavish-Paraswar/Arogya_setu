@@ -115,9 +115,20 @@ public class VoiceDispatchService {
     public void unknown(Dispatch d, String safeCode) {
         controls.lockControl(); var j=jobs.findById(d.jobId()).orElseThrow();
         if (d.token().equals(j.getLeaseToken()) && "DISPATCHING".equals(j.getState())) {
-            j.setState("DISPATCH_UNKNOWN"); j.setCancellationReason("PROVIDER_RECONCILIATION_REQUIRED");
-            attempts.findById(d.attemptId()).orElseThrow().setErrorCode(safeCode);
+            var attempt=attempts.findById(d.attemptId()).orElseThrow();
+            attempt.setErrorCode(safeCode);
+            if (providerRejected(safeCode)) {
+                // A 4xx answer means no call was created: close the attempt so it stops
+                // counting against the concurrency limit and blocking every later call.
+                attempt.setEndedAt(clock.instant()); attempt.setTransportStatus("REJECTED");
+                j.setState("EXHAUSTED"); j.setCancellationReason("PROVIDER_REJECTED");
+            } else {
+                j.setState("DISPATCH_UNKNOWN"); j.setCancellationReason("PROVIDER_RECONCILIATION_REQUIRED");
+            }
         }
+    }
+    static boolean providerRejected(String safeCode) {
+        return safeCode != null && safeCode.startsWith("TWILIO_HTTP_4");
     }
     boolean anyTime(CallJob j) {
         return settings.isSelfServiceAnyTime() && SelfServiceCallService.PURPOSE.equals(j.getPurpose());
