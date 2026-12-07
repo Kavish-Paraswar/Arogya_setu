@@ -17,7 +17,18 @@ public class AdminBootstrap implements CommandLineRunner {
     private final PasswordEncoder encoder;
     @Override @Transactional public void run(String... args) {
         String email=System.getenv("BOOTSTRAP_ADMIN_EMAIL"), password=System.getenv("BOOTSTRAP_ADMIN_PASSWORD");
-        if(email==null || email.isBlank() || password==null || password.length()<12) throw new IllegalArgumentException("Set BOOTSTRAP_ADMIN_EMAIL and a BOOTSTRAP_ADMIN_PASSWORD of at least 12 characters");
+        String problem = email==null ? "BOOTSTRAP_ADMIN_EMAIL is not set"
+                : email.isBlank() ? "BOOTSTRAP_ADMIN_EMAIL is empty"
+                : password==null ? "BOOTSTRAP_ADMIN_PASSWORD is not set"
+                : password.length()<12 ? "BOOTSTRAP_ADMIN_PASSWORD has "+password.length()+" characters; at least 12 are required"
+                : null;
+        if(problem!=null) {
+            // Report only variable names, never values, so a typo in a key name is visible in the logs.
+            var present=System.getenv().keySet().stream().filter(k->k.toUpperCase().contains("BOOTSTRAP")).sorted().toList();
+            System.err.println("WARNING: Admin bootstrap skipped: "+problem+". BOOTSTRAP variables present: "+present
+                    +". The application keeps running; fix the variable and redeploy to create the administrator.");
+            return;
+        }
         User admin=users.findByEmailIgnoreCase(email.trim()).orElseGet(()->users.save(new User("Administrator",email.trim().toLowerCase(),encoder.encode(password),Role.ADMIN)));
         if(admin.getRole()!=Role.ADMIN) throw new IllegalStateException("Existing account is not an administrator; bootstrap will not elevate it");
         if("true".equalsIgnoreCase(System.getenv("BOOTSTRAP_DEMO_DOCTOR"))) {
