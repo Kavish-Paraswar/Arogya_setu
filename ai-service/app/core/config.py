@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     rag_min_score: float = Field(default=0.0, alias="RAG_MIN_SCORE", ge=0.0, le=1.0)
     # Combine dense and keyword (BM25) ranking with reciprocal rank fusion. Helps exact medicine names.
     rag_hybrid: bool = Field(default=False, alias="RAG_HYBRID")
+    # 0 = off (default). >0 adds up to this many chunks from the same visit as a retrieved chunk (a visit's
+    # diagnosis and its prescription are separate documents; a question about one usually needs the other).
+    rag_linked_chunks: int = Field(default=0, alias="RAG_LINKED_CHUNKS", ge=0, le=12)
     gemini_timeout_seconds: float = Field(default=8.0, alias="GEMINI_TIMEOUT_SECONDS", gt=0, le=60)
     # Extra attempts after a timeout, rate limit (429) or server error (5xx). Gemini latency is erratic: a slow call
     # often succeeds quickly on a second try. 0 (default) keeps local behaviour; Render sets 1. Worst case wait is

@@ -98,6 +98,38 @@ After upgrading Twilio from trial to paid, set `VOICE_TRIAL_MINIMAL_REQUEST=fals
 | Gemini blocks Render's Singapore region ("User location is not supported") | The AI service runs in Oregon (`arogya-setu-ai-us`) | — |
 | No Tesseract on Render Python | OCR uses Gemini vision (`PRESCRIPTION_OCR_ENGINE=gemini`) | — |
 
+## 6a. RAG settings and how they were chosen
+
+Record Q&A is evaluated with `ai-service/scripts/eval_rag.py` against `ai-service/tests/eval/rag_cases.json`: 18 synthetic cases covering medicines, dates, multi-record and chronic trends, Hindi and Marathi questions, "not available" questions and a prompt injection hidden in a record. With `--distractors`, every history also gets 15 unrelated older visits, so retrieval has to pick from 19–25 documents rather than a few.
+
+Results (2026-12-08, `gemini-embedding-001` at 768 dimensions, `gemini-2.5-flash`):
+
+| Setting | recall@4, Gemini embeddings | recall@4, hashing fallback |
+|---|---|---|
+| Dense only | 1.00 | 0.64 |
+| Dense + linked chunks (2) | **1.00** (chosen) | **0.78** |
+| Hybrid BM25 + linked | 0.93 (misses "visit in November": BM25 ranks on rare words like "patient") | 0.71 |
+
+Answer checks with the chosen settings: 17/18 passed. The one miss was a Gemini timeout, and the labelled excerpt fallback answered instead.
+
+Settings on Render, and why:
+
+- **`RAG_TOP_K=4`**: top-3 dropped to 0.93.
+- **`RAG_HYBRID=false`**: BM25 fusion lowered recall with both embedders.
+- **`RAG_LINKED_CHUNKS=2`**: a visit's diagnosis and its prescription are separate documents.
+- **`RAG_MIN_SCORE=0`**: Gemini cosine scores sit in a narrow band (0.53–0.74), and irrelevant records sometimes score above relevant ones, so no threshold separates them.
+- **`RAG_CHUNK_CHARS=0`**: records are short, so one chunk per record.
+
+Re-run the evaluation after changing the embedding model or these values:
+
+```
+cd ai-service
+RAG_EMBEDDING_ENGINE=gemini python scripts/eval_rag.py --sweep --distractors      # retrieval only, all combinations
+RAG_EMBEDDING_ENGINE=gemini GEMINI_MODEL=gemini-2.5-flash python scripts/eval_rag.py --distractors
+```
+
+The offline subset of the evaluation runs in pytest with the hashing embedder (`tests/test_rag_eval_and_sources.py`).
+
 ## 7. Troubleshooting
 
 | Symptom | Check |

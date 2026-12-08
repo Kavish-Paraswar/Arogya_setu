@@ -188,11 +188,17 @@ services:
         value: 10
       - key: RAG_EMBEDDING_CACHE_SIZE
         value: 2000
-      # Keyword (BM25) + dense ranking: exact medicine names matter in records. Values chosen from the RAG eval.
+      # Chosen from scripts/eval_rag.py --sweep --distractors (see DEPLOYMENT.md, "RAG settings"): dense Gemini
+      # retrieval alone reached recall@4 = 1.00; BM25 fusion lowered it, so it stays off. Linked chunks add the same
+      # visit's prescription to a retrieved diagnosis (recall under the hashing fallback 0.64 -> 0.78).
       - key: RAG_HYBRID
-        value: true
+        value: false
       - key: RAG_TOP_K
         value: 4
+      - key: RAG_LINKED_CHUNKS
+        value: 2
+      - key: RAG_MIN_SCORE
+        value: 0
       - key: VOICE_ENGINE
         value: gemini
       - key: LOG_LEVEL
