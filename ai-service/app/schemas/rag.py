@@ -2,14 +2,24 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.config import get_settings
+
 
 RecordType = Literal["MEDICAL_RECORD", "PRESCRIPTION"]
+
+
+def check_document_count(documents: list) -> list:
+    """Enforce RAG_MAX_DOCUMENTS (settings, not a hard-coded bound). Shared by record Q&A and summaries."""
+    limit = get_settings().rag_max_documents
+    if len(documents) > limit:
+        raise ValueError(f"at most {limit} documents are allowed")
+    return documents
 
 
 class RagDocument(BaseModel):
     id: str = Field(min_length=1, max_length=120)
     type: RecordType
-    text: str = Field(min_length=1, max_length=6000)
+    text: str = Field(min_length=1)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("text")
@@ -19,13 +29,21 @@ class RagDocument(BaseModel):
         cleaned = "\n".join(line for line in cleaned.splitlines() if line)
         if not cleaned:
             raise ValueError("document text is required")
+        limit = get_settings().rag_max_document_chars
+        if len(cleaned) > limit:
+            raise ValueError(f"document text must be at most {limit} characters")
         return cleaned
 
 
 class RagQueryRequest(BaseModel):
     patientId: int = Field(gt=0)
     question: str = Field(min_length=3, max_length=1000)
-    documents: list[RagDocument] = Field(min_length=1, max_length=200)
+    documents: list[RagDocument] = Field(min_length=1)
+
+    @field_validator("documents")
+    @classmethod
+    def limit_documents(cls, value: list[RagDocument]) -> list[RagDocument]:
+        return check_document_count(value)
 
     @field_validator("question")
     @classmethod

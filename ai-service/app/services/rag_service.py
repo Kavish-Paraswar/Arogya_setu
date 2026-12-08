@@ -61,8 +61,9 @@ class RagService:
     def _retrieve(self, question: str, chunks: list[RagChunk]) -> list[RagChunk]:
         import faiss
 
-        chunk_embeddings = self.embedding_service.embed([chunk.text for chunk in chunks])
-        question_embedding = self.embedding_service.embed([question])
+        # Documents and question are embedded together so a fallback always covers both (one vector space).
+        chunk_embeddings, question_embedding = self.embedding_service.embed_for_retrieval(
+            [chunk.text for chunk in chunks], question)
         index = faiss.IndexFlatIP(chunk_embeddings.shape[1])
         index.add(chunk_embeddings)
 
