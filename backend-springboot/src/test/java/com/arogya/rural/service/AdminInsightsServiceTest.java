@@ -2,6 +2,7 @@ package com.arogya.rural.service;
 
 import com.arogya.rural.config.ClinicTime;
 import com.arogya.rural.config.FeatureFlags;
+import com.arogya.rural.config.InsightsProperties;
 import com.arogya.rural.dto.response.AiTriageAssessmentResponse;
 import com.arogya.rural.entity.Appointment;
 import com.arogya.rural.entity.Doctor;
@@ -123,6 +124,73 @@ class AdminInsightsServiceTest {
         assertThat(AdminInsightsService.holt(new int[]{2, 4, 6, 8, 10, 12}, 2)[0]).isGreaterThan(12);
         assertThat(java.util.Arrays.stream(AdminInsightsService.holt(new int[]{9, 6, 3, 0, 0, 0}, 3)).min().orElseThrow()).isGreaterThanOrEqualTo(0.0);
         assertThat(AdminInsightsService.holt(new int[]{5, 5, 5, 5}, 1)[0]).isEqualTo(5.0);
+    }
+
+    @Test
+    void forecastUsesConfiguredHistoryAndForecastsZeroWithoutHistory() {
+        flags.setDemandForecastEnabled(true);
+        InsightsProperties settings = new InsightsProperties();
+        settings.getForecast().setHistoryWeeks(6);
+        settings.getForecast().setMaxHorizonWeeks(3);
+        AdminInsightsService configured = new AdminInsightsService(flags, CLINIC, appointments, availability, events, noShow, settings);
+        when(appointments.findForInsights(THIS_WEEK.minusWeeks(6), THIS_WEEK.minusDays(1))).thenReturn(List.of());
+        when(availability.findByAvailableDateBetween(THIS_WEEK, THIS_WEEK.plusWeeks(3).minusDays(1)))
+                .thenReturn(List.of(slot("Wadi", TODAY)));
+
+        Map<String, Object> result = configured.villageForecast(10); // capped at max-horizon-weeks
+
+        assertThat(result).containsEntry("historyWeeks", 6);
+        assertThat((String) result.get("note")).contains("last 6 weeks");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> villages = (List<Map<String, Object>>) result.get("villages");
+        assertThat(villages).singleElement().satisfies(village -> {
+            assertThat((int[]) village.get("history")).hasSize(6).containsOnly(0);
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> forecast = (List<Map<String, Object>>) village.get("forecast");
+            assertThat(forecast).hasSize(3).allSatisfy(point -> assertThat(point).containsEntry("expected", 0.0));
+        });
+    }
+
+    @Test
+    void holtUsesTheGivenSmoothing() {
+        int[] series = {0, 0, 0, 10};
+        assertThat(AdminInsightsService.holt(series, 1, 0.9, 0.3)[0])
+                .isGreaterThan(AdminInsightsService.holt(series, 1, 0.1, 0.3)[0]);
+    }
+
+    @Test
+    void triageAlertThresholdsAreConfigurable() {
+        flags.setTriageTrendsEnabled(true);
+        List<TriageEvent> recorded = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            recorded.add(new TriageEvent(THIS_WEEK.minusWeeks(1).plusDays(i), "Wadi", "General Medicine", "MEDIUM", "hi"));
+        }
+        InsightsProperties settings = new InsightsProperties();
+        settings.getTrends().setAlertMinCount(10);
+        AdminInsightsService configured = new AdminInsightsService(flags, CLINIC, appointments, availability, events, noShow, settings);
+        when(events.findByEventDateBetween(any(), any())).thenReturn(recorded);
+
+        Map<String, Object> result = configured.triageTrends(12);
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> groups = (List<Map<String, Object>>) result.get("groups");
+        assertThat(groups.get(0)).containsEntry("latest", 6).containsEntry("alert", false);
+        assertThat((String) result.get("note")).contains("10 or more checks").contains("previous 8 weeks");
+    }
+
+    @Test
+    void invalidInsightSettingsAreRejected() {
+        try (jakarta.validation.ValidatorFactory factory = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+            jakarta.validation.Validator validator = factory.getValidator();
+            assertThat(validator.validate(new InsightsProperties())).isEmpty();
+
+            InsightsProperties bad = new InsightsProperties();
+            bad.getForecast().setHoltAlpha(0);
+            bad.getTrends().setBaselineWeeks(26);
+            bad.getNoShow().setLookaheadDays(0);
+            assertThat(validator.validate(bad)).extracting(v -> v.getPropertyPath().toString())
+                    .contains("forecast.holtAlpha", "trends.windowLargerThanBaseline", "noShow.lookaheadDays");
+        }
     }
 
     @Test

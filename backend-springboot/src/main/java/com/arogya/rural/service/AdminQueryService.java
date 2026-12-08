@@ -14,6 +14,7 @@ import java.util.*;
 public class AdminQueryService {
     @PersistenceContext private EntityManager em;
     @org.springframework.beans.factory.annotation.Autowired private com.arogya.rural.config.ClinicTime clinicTime;
+    @org.springframework.beans.factory.annotation.Autowired private com.arogya.rural.config.InsightsProperties insights;
     public static Map<String,Object> map(Object... pairs) {
         Map<String,Object> m=new LinkedHashMap<>(); for(int i=0;i<pairs.length;i+=2) m.put(pairs[i].toString(),pairs[i+1]); return m;
     }
@@ -135,12 +136,12 @@ public class AdminQueryService {
         result.put("trends",weeklyTrends());
         return result;
     }
-    static final int TREND_WEEKS=12;
-    /** Appointments per consultation week for the last 12 weeks including this one, split by status. Additive, read-only. */
+    /** Appointments per consultation week for the last insights.dashboard.trend-weeks weeks including this one, split by status. Additive, read-only. */
     Map<String,Object> weeklyTrends() {
+        int trendWeeks=insights.getDashboard().getTrendWeeks();
         LocalDate thisWeek=clinicTime.today().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
-        LocalDate start=thisWeek.minusWeeks(TREND_WEEKS-1);
-        long[] booked=new long[TREND_WEEKS],completed=new long[TREND_WEEKS],cancelled=new long[TREND_WEEKS];
+        LocalDate start=thisWeek.minusWeeks(trendWeeks-1);
+        long[] booked=new long[trendWeeks],completed=new long[trendWeeks],cancelled=new long[trendWeeks];
         List<Object[]> rows=em.createQuery("select a.appointmentDate,a.status,count(a) from Appointment a where a.appointmentDate between :from and :to group by a.appointmentDate,a.status",Object[].class)
                 .setParameter("from",start).setParameter("to",thisWeek.plusDays(6)).getResultList();
         for(Object[] row:rows) {
@@ -148,7 +149,7 @@ public class AdminQueryService {
             long n=((Number)row[2]).longValue();
             switch(String.valueOf(row[1])) { case "COMPLETED" -> completed[week]+=n; case "CANCELLED" -> cancelled[week]+=n; default -> booked[week]+=n; }
         }
-        List<String> weeks=new ArrayList<>(); for(int i=0;i<TREND_WEEKS;i++) weeks.add(start.plusWeeks(i).toString());
+        List<String> weeks=new ArrayList<>(); for(int i=0;i<trendWeeks;i++) weeks.add(start.plusWeeks(i).toString());
         Map<String,Object> trends=new LinkedHashMap<>();
         trends.put("weeks",weeks); trends.put("booked",booked); trends.put("completed",completed); trends.put("cancelled",cancelled);
         return trends;

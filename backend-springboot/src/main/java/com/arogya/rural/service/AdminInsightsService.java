@@ -2,6 +2,7 @@ package com.arogya.rural.service;
 
 import com.arogya.rural.config.ClinicTime;
 import com.arogya.rural.config.FeatureFlags;
+import com.arogya.rural.config.InsightsProperties;
 import com.arogya.rural.entity.Appointment;
 import com.arogya.rural.entity.DoctorAvailability;
 import com.arogya.rural.entity.TriageEvent;
@@ -9,7 +10,7 @@ import com.arogya.rural.enums.AppointmentStatus;
 import com.arogya.rural.repository.AppointmentRepository;
 import com.arogya.rural.repository.DoctorAvailabilityRepository;
 import com.arogya.rural.repository.TriageEventRepository;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,13 +32,7 @@ import java.util.TreeMap;
  * All three are read-only; none of them sends messages, places calls or changes appointments.
  */
 @Service
-@RequiredArgsConstructor
 public class AdminInsightsService {
-
-    static final int HISTORY_WEEKS = 12;
-    static final int BASELINE_WEEKS = 8;
-    static final double HOLT_ALPHA = 0.5;
-    static final double HOLT_BETA = 0.3;
 
     private final FeatureFlags flags;
     private final ClinicTime clinicTime;
@@ -45,6 +40,27 @@ public class AdminInsightsService {
     private final DoctorAvailabilityRepository availability;
     private final TriageEventRepository triageEvents;
     private final FastApiNoShowClient noShowClient;
+    private final InsightsProperties settings;
+
+    /** Default insight settings (as before they were configurable); used by unit tests. */
+    public AdminInsightsService(FeatureFlags flags, ClinicTime clinicTime, AppointmentRepository appointments,
+                                DoctorAvailabilityRepository availability, TriageEventRepository triageEvents,
+                                FastApiNoShowClient noShowClient) {
+        this(flags, clinicTime, appointments, availability, triageEvents, noShowClient, new InsightsProperties());
+    }
+
+    @Autowired
+    public AdminInsightsService(FeatureFlags flags, ClinicTime clinicTime, AppointmentRepository appointments,
+                                DoctorAvailabilityRepository availability, TriageEventRepository triageEvents,
+                                FastApiNoShowClient noShowClient, InsightsProperties settings) {
+        this.flags = flags;
+        this.clinicTime = clinicTime;
+        this.appointments = appointments;
+        this.availability = availability;
+        this.triageEvents = triageEvents;
+        this.noShowClient = noShowClient;
+        this.settings = settings;
+    }
 
     // ---------------------------------------------------------------- no-show risk
 
@@ -52,7 +68,9 @@ public class AdminInsightsService {
     public Map<String, Object> noShowRisk() {
         FeatureFlags.require(flags.isNoShowEnabled());
         LocalDate today = clinicTime.today();
-        List<Appointment> window = appointments.findForInsights(today.minusDays(365), today.plusDays(14));
+        InsightsProperties.NoShow noShow = settings.getNoShow();
+        List<Appointment> window = appointments.findForInsights(
+                today.minusDays(noShow.getHistoryDays()), today.plusDays(noShow.getLookaheadDays()));
 
         Map<Long, int[]> priorByPatient = new HashMap<>(); // total, labelled, noShows, cancels
         List<FastApiNoShowClient.Row> history = new ArrayList<>();
@@ -137,9 +155,11 @@ public class AdminInsightsService {
     @Transactional(readOnly = true)
     public Map<String, Object> villageForecast(int requestedWeeks) {
         FeatureFlags.require(flags.isDemandForecastEnabled());
-        int weeks = Math.max(1, Math.min(requestedWeeks, 8));
+        InsightsProperties.Forecast config = settings.getForecast();
+        int historyWeeks = config.getHistoryWeeks();
+        int weeks = Math.max(1, Math.min(requestedWeeks, config.getMaxHorizonWeeks()));
         LocalDate thisWeek = weekStart(clinicTime.today());
-        LocalDate historyStart = thisWeek.minusWeeks(HISTORY_WEEKS);
+        LocalDate historyStart = thisWeek.minusWeeks(historyWeeks);
 
         Map<String, String> displayNames = new LinkedHashMap<>();
         Map<String, int[]> history = new LinkedHashMap<>();
@@ -151,7 +171,7 @@ public class AdminInsightsService {
             String key = village.toLowerCase(Locale.ROOT);
             displayNames.putIfAbsent(key, village);
             int index = (int) ChronoUnit.WEEKS.between(historyStart, weekStart(appointment.getAppointmentDate()));
-            history.computeIfAbsent(key, k -> new int[HISTORY_WEEKS])[index]++;
+            history.computeIfAbsent(key, k -> new int[historyWeeks])[index]++;
         }
 
         Map<String, int[]> slots = new HashMap<>();
@@ -165,9 +185,9 @@ public class AdminInsightsService {
 
         List<Map<String, Object>> villages = new ArrayList<>();
         for (Map.Entry<String, String> village : displayNames.entrySet()) {
-            int[] counts = history.getOrDefault(village.getKey(), new int[HISTORY_WEEKS]);
+            int[] counts = history.getOrDefault(village.getKey(), new int[historyWeeks]);
             int[] scheduled = slots.getOrDefault(village.getKey(), new int[weeks]);
-            double[] expected = holt(counts, weeks);
+            double[] expected = holt(counts, weeks, config.getHoltAlpha(), config.getHoltBeta());
             List<Map<String, Object>> forecast = new ArrayList<>();
             double total = 0;
             for (int week = 0; week < weeks; week++) {
@@ -190,16 +210,23 @@ public class AdminInsightsService {
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("historyStart", historyStart.toString());
-        result.put("historyWeeks", HISTORY_WEEKS);
+        result.put("historyWeeks", historyWeeks);
         result.put("method", "holt");
-        result.put("note", "Expected appointments per week from the last 12 weeks (Holt's linear trend), compared with "
-                + "published slots. A planning aid, not a guarantee.");
-        result.put("villages", villages.size() > 50 ? villages.subList(0, 50) : villages);
+        result.put("note", "Expected appointments per week from the last " + historyWeeks + " weeks (Holt's linear "
+                + "trend), compared with published slots. A planning aid, not a guarantee.");
+        result.put("villages", villages.size() > config.getMaxVillages()
+                ? villages.subList(0, config.getMaxVillages()) : villages);
         return result;
     }
 
-    /** Holt's linear trend method; forecasts are never negative and are rounded to one decimal. */
+    /** Holt's linear trend with the default smoothing values. */
     static double[] holt(int[] series, int horizon) {
+        InsightsProperties.Forecast defaults = new InsightsProperties.Forecast();
+        return holt(series, horizon, defaults.getHoltAlpha(), defaults.getHoltBeta());
+    }
+
+    /** Holt's linear trend method; forecasts are never negative and are rounded to one decimal. */
+    static double[] holt(int[] series, int horizon, double alpha, double beta) {
         double[] forecast = new double[horizon];
         if (series.length == 0) {
             return forecast;
@@ -208,8 +235,8 @@ public class AdminInsightsService {
         double trend = series.length > 1 ? series[1] - series[0] : 0;
         for (int i = 1; i < series.length; i++) {
             double previousLevel = level;
-            level = HOLT_ALPHA * series[i] + (1 - HOLT_ALPHA) * (level + trend);
-            trend = HOLT_BETA * (level - previousLevel) + (1 - HOLT_BETA) * trend;
+            level = alpha * series[i] + (1 - alpha) * (level + trend);
+            trend = beta * (level - previousLevel) + (1 - beta) * trend;
         }
         for (int h = 1; h <= horizon; h++) {
             forecast[h - 1] = Math.round(Math.max(0, level + h * trend) * 10) / 10.0;
@@ -222,7 +249,9 @@ public class AdminInsightsService {
     @Transactional(readOnly = true)
     public Map<String, Object> triageTrends(int requestedWeeks) {
         FeatureFlags.require(flags.isTriageTrendsEnabled());
-        int weeks = Math.max(BASELINE_WEEKS + 1, Math.min(requestedWeeks, 26));
+        InsightsProperties.Trends config = settings.getTrends();
+        int baselineWeeks = config.getBaselineWeeks();
+        int weeks = Math.max(baselineWeeks + 1, Math.min(requestedWeeks, config.getMaxWeeks()));
         LocalDate thisWeek = weekStart(clinicTime.today());
         LocalDate start = thisWeek.minusWeeks(weeks);
 
@@ -244,12 +273,12 @@ public class AdminInsightsService {
         for (Map.Entry<String, int[]> entry : counts.entrySet()) {
             int[] series = entry.getValue();
             int latest = series[weeks - 1];
-            double[] baseline = new double[BASELINE_WEEKS];
-            for (int i = 0; i < BASELINE_WEEKS; i++) {
-                baseline[i] = series[weeks - 1 - BASELINE_WEEKS + i];
+            double[] baseline = new double[baselineWeeks];
+            for (int i = 0; i < baselineWeeks; i++) {
+                baseline[i] = series[weeks - 1 - baselineWeeks + i];
             }
             double mean = java.util.Arrays.stream(baseline).average().orElse(0);
-            double sd = Math.sqrt(java.util.Arrays.stream(baseline).map(v -> (v - mean) * (v - mean)).sum() / BASELINE_WEEKS);
+            double sd = Math.sqrt(java.util.Arrays.stream(baseline).map(v -> (v - mean) * (v - mean)).sum() / baselineWeeks);
             double z = (latest - mean) / Math.max(sd, 1.0);
             Map<String, Object> group = new LinkedHashMap<>();
             group.put("village", labels.get(entry.getKey())[0]);
@@ -258,7 +287,7 @@ public class AdminInsightsService {
             group.put("latest", latest);
             group.put("baselineMean", Math.round(mean * 10) / 10.0);
             group.put("zScore", Math.round(z * 100) / 100.0);
-            group.put("alert", z >= 2.0 && latest >= 3);
+            group.put("alert", z >= config.getAlertZScore() && latest >= config.getAlertMinCount());
             groups.add(group);
         }
         groups.sort(Comparator.comparing((Map<String, Object> g) -> !(Boolean) g.get("alert"))
@@ -270,14 +299,20 @@ public class AdminInsightsService {
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("weeks", weekStarts);
-        result.put("groups", groups.size() > 50 ? groups.subList(0, 50) : groups);
+        int maxGroups = config.getMaxGroups();
+        result.put("groups", groups.size() > maxGroups ? groups.subList(0, maxGroups) : groups);
         result.put("urgencyTotals", urgencyTotals);
-        result.put("note", "Anonymous counts of completed weeks. An alert means last week was at least two standard "
-                + "deviations above the previous 8 weeks and had 3 or more checks. Not a diagnosis of an outbreak.");
+        result.put("note", "Anonymous counts of completed weeks. An alert means last week was at least "
+                + formatNumber(config.getAlertZScore()) + " standard deviations above the previous " + baselineWeeks
+                + " weeks and had " + config.getAlertMinCount() + " or more checks. Not a diagnosis of an outbreak.");
         return result;
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private static String formatNumber(double value) {
+        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
+    }
 
     static LocalDate weekStart(LocalDate date) {
         return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
