@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     rag_linked_chunks: int = Field(default=0, alias="RAG_LINKED_CHUNKS", ge=0, le=12)
     gemini_timeout_seconds: float = Field(default=8.0, alias="GEMINI_TIMEOUT_SECONDS", gt=0, le=60)
     # Extra attempts after a timeout, rate limit (429) or server error (5xx). Gemini latency is erratic: a slow call
-    # often succeeds quickly on a second try. 0 (default) keeps local behaviour; Render sets 1. Worst case wait is
+    # often succeeds quickly on a second try. 0 (default) keeps local behaviour; Render sets 2. Worst case wait is
     # (1 + retries) x GEMINI_TIMEOUT_SECONDS + retries x GEMINI_RETRY_BACKOFF_MAX_SECONDS.
     gemini_retries: int = Field(default=0, alias="GEMINI_RETRIES", ge=0, le=3)
     # Wait before retrying a rate-limited (429) call when the provider gives no retry-after hint.
@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     gemini_retry_backoff_max_seconds: float = Field(default=10.0, alias="GEMINI_RETRY_BACKOFF_MAX_SECONDS", ge=0, le=60)
     # Concurrent Gemini calls per process. Extra calls wait for a slot within their own time budget.
     gemini_max_concurrency: int = Field(default=4, alias="GEMINI_MAX_CONCURRENCY", ge=1, le=64)
+    # Image (prescription OCR) and audio (voice) calls upload media and take longer than text calls. Unset = use
+    # GEMINI_TIMEOUT_SECONDS / GEMINI_RETRIES. Lets text calls use a short timeout (a stuck call is retried sooner)
+    # without cutting off slower media calls.
+    gemini_media_timeout_seconds: float | None = Field(default=None, alias="GEMINI_MEDIA_TIMEOUT_SECONDS", gt=0, le=120)
+    gemini_media_retries: int | None = Field(default=None, alias="GEMINI_MEDIA_RETRIES", ge=0, le=3)
     # tesseract (default, local OCR then Gemini text structuring), gemini (Gemini reads the image), auto (gemini, then tesseract).
     prescription_ocr_engine: Literal["tesseract", "gemini", "auto"] = Field(default="tesseract", alias="PRESCRIPTION_OCR_ENGINE")
     # Upload limits. Keep equal to the backend's ai.ocr.max-image-bytes and ai.voice.max-audio-bytes.
@@ -84,11 +89,23 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+    @field_validator("gemini_media_timeout_seconds", "gemini_media_retries", mode="before")
+    @classmethod
+    def blank_means_unset(cls, value):
+        # "GEMINI_MEDIA_TIMEOUT_SECONDS=" (as in .env.example) means "use the text setting".
+        return None if isinstance(value, str) and not value.strip() else value
+
     @model_validator(mode="after")
     def _check_consistency(self):
         if self.no_show_medium_threshold >= self.no_show_high_threshold:
             raise ValueError("NO_SHOW_MEDIUM_THRESHOLD must be lower than NO_SHOW_HIGH_THRESHOLD.")
         return self
+
+    def media_timeout_seconds(self) -> float:
+        return self.gemini_media_timeout_seconds or self.gemini_timeout_seconds
+
+    def media_retries(self) -> int:
+        return self.gemini_retries if self.gemini_media_retries is None else self.gemini_media_retries
 
     def missing_key_features(self) -> list[str]:
         """Features that fall back because GEMINI_API_KEY is missing (logged once at startup)."""

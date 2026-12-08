@@ -65,6 +65,8 @@ def describe(settings: Settings) -> dict:
             "retryBackoffSeconds": settings.gemini_retry_backoff_seconds,
             "retryBackoffMaxSeconds": settings.gemini_retry_backoff_max_seconds,
             "maxConcurrency": settings.gemini_max_concurrency,
+            "mediaTimeoutSeconds": settings.media_timeout_seconds(),
+            "mediaRetries": settings.media_retries(),
         },
         "rag": {
             "embeddingModel": (settings.rag_gemini_embedding_model if settings.rag_embedding_engine == "gemini"

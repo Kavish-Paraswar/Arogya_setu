@@ -32,11 +32,14 @@ def seconds(duration: str) -> float:
 
 
 def ai_worst_case(settings: Settings) -> float:
-    """Slowest successful-or-failed AI request: RAG = two embedding calls, then the Gemini answer with retries."""
+    """Slowest successful-or-failed AI request: the larger of
+    RAG (two embedding calls, then the Gemini answer with retries) and a media call (OCR / voice) with its retries."""
     embeddings = 2 * settings.rag_gemini_embedding_timeout_seconds if settings.rag_embedding_engine == "gemini" else 0
-    retries = settings.gemini_retries
-    return (embeddings + (retries + 1) * settings.gemini_timeout_seconds
-            + retries * settings.gemini_retry_backoff_max_seconds)
+    backoff = settings.gemini_retry_backoff_max_seconds
+    text = embeddings + (settings.gemini_retries + 1) * settings.gemini_timeout_seconds + settings.gemini_retries * backoff
+    media_retries = settings.media_retries()
+    media = (media_retries + 1) * settings.media_timeout_seconds() + media_retries * backoff
+    return max(text, media)
 
 
 def spring_default(key: str) -> str:
@@ -64,6 +67,16 @@ def test_local_default_timeout_chain_holds():
     ai = Settings(_env_file=None)
     read_timeout = seconds(spring_default("AI_SERVICE_READ_TIMEOUT"))
     assert ai_worst_case(ai) < read_timeout < frontend_default_ms() / 1000
+
+
+def test_media_settings_fall_back_to_the_text_settings():
+    plain = Settings(_env_file=None, GEMINI_TIMEOUT_SECONDS=15, GEMINI_RETRIES=2)
+    assert plain.media_timeout_seconds() == 15 and plain.media_retries() == 2
+    media = Settings(_env_file=None, GEMINI_TIMEOUT_SECONDS=15, GEMINI_RETRIES=2,
+                     GEMINI_MEDIA_TIMEOUT_SECONDS=35, GEMINI_MEDIA_RETRIES=0)
+    assert media.media_timeout_seconds() == 35 and media.media_retries() == 0
+    blank = Settings(_env_file=None, GEMINI_MEDIA_TIMEOUT_SECONDS="", GEMINI_MEDIA_RETRIES=" ")
+    assert blank.media_timeout_seconds() == blank.gemini_timeout_seconds and blank.media_retries() == blank.gemini_retries
 
 
 def test_render_build_drops_only_the_local_model_packages():

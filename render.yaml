@@ -162,12 +162,19 @@ services:
         value: false
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
-      # Per attempt; one retry after a timeout, 429 or 5xx. The whole chain must fit inside the API's
-      # AI_SERVICE_READ_TIMEOUT, which tests/test_render_config.py checks.
+      # Per attempt. Measured gemini-2.5-flash text calls: p50 6 s, p90 9 s, successful calls finish within ~15 s;
+      # the rest hang for 25-40 s+ and usually succeed on a fresh attempt. So: short attempts, two retries.
+      # Image/audio calls are slower and do not hang the same way: measured prescription OCR took 6-15 s or 41-47 s
+      # and always succeeded, so media gets one long attempt instead of retries. The whole chain must fit inside the
+      # API's AI_SERVICE_READ_TIMEOUT, which tests/test_render_config.py checks.
       - key: GEMINI_TIMEOUT_SECONDS
-        value: 25
+        value: 15
       - key: GEMINI_RETRIES
-        value: 1
+        value: 2
+      - key: GEMINI_MEDIA_TIMEOUT_SECONDS
+        value: 60
+      - key: GEMINI_MEDIA_RETRIES
+        value: 0
       - key: GEMINI_RETRY_BACKOFF_SECONDS
         value: 2
       - key: GEMINI_RETRY_BACKOFF_MAX_SECONDS

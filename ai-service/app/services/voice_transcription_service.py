@@ -150,7 +150,8 @@ class VoiceTranscriptionService:
                 input=parts,
                 schema=GEMINI_TRANSCRIPTION_SCHEMA,
                 model_cls=_GeminiTranscription,
-                timeout=self.settings.gemini_timeout_seconds,
+                timeout=self.settings.media_timeout_seconds(),
+                retries=self.settings.media_retries(),
                 label="voice transcription",
                 settings=self.settings,
             )

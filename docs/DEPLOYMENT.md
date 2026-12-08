@@ -130,6 +130,22 @@ RAG_EMBEDDING_ENGINE=gemini GEMINI_MODEL=gemini-2.5-flash python scripts/eval_ra
 
 The offline subset of the evaluation runs in pytest with the hashing embedder (`tests/test_rag_eval_and_sources.py`).
 
+## 6b. Gemini timeouts and retries
+
+Measured on 2026-12-08 with `gemini-2.5-flash`:
+
+- **Text calls** (triage, record Q&A, notes): p50 6 s, p90 9 s. Calls that succeed finish within about 15 s. The rest hang for 25–40 s or more, and a fresh attempt usually answers quickly. The thinking level made no difference.
+- **Image calls** (prescription OCR): 6–15 s or 41–47 s, and they always succeeded.
+
+| Setting | Render | Why |
+|---|---|---|
+| `GEMINI_TIMEOUT_SECONDS` / `GEMINI_RETRIES` | 15 / 2 | Gives up on a hung text call early and retries it |
+| `GEMINI_MEDIA_TIMEOUT_SECONDS` / `GEMINI_MEDIA_RETRIES` | 60 / 0 | Slow image and audio calls still succeed, so wait instead of retrying |
+
+The worst case is 85 s, under the API's `AI_SERVICE_READ_TIMEOUT` of 100 s. The previous 25 s × 2 policy made 6 of 9 model features fall back in a local run; the new one had none.
+
+Before and after changing these values, check the live service. As admin, open `GET /api/admin/ai/status?probe=true` (it also lists the last outcome for each feature), or run `ai-service/scripts/smoke_ai.py`.
+
 ## 7. Troubleshooting
 
 | Symptom | Check |
