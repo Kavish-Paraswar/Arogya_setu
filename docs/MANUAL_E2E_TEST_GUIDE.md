@@ -28,8 +28,9 @@ Free Render services sleep after about 15 minutes idle, and the first request ca
 ### 0.3 Check the settings that AI and calling depend on
 In Render → **arogya-setu-ai-us** → Environment:
 - [ ] `GEMINI_API_KEY` is set
-- [ ] `GEMINI_MODEL=gemini-3.5-flash` (3.7 keeps failing with "high demand" errors)
-- [ ] `GEMINI_TIMEOUT_SECONDS=30` or more
+- [ ] `GEMINI_MODEL=gemini-2.5-flash` (3.7 keeps failing with "high demand" errors; 3.5 is too slow)
+- [ ] `GEMINI_TIMEOUT_SECONDS=25` and `GEMINI_RETRIES=1` (one retry after a slow or failed attempt)
+- [ ] `RAG_EMBEDDING_ENGINE=gemini` and `VOICE_ENGINE=gemini` (the local models exceed the free plan's memory)
 
 In Render → **arogya-setu-api** → Environment (for Phase 11 calling):
 - [ ] `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are set

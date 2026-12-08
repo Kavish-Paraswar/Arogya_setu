@@ -15,6 +15,9 @@ services:
     envVars:
       - key: VITE_API_URL
         value: https://arogya-setu-api.onrender.com/api
+      # Browser wait for AI calls. Must exceed the API's AI_SERVICE_READ_TIMEOUT (tests/test_render_config.py).
+      - key: VITE_AI_TIMEOUT_MS
+        value: 110000
     routes:
       - type: rewrite
         source: /*
@@ -77,8 +80,9 @@ services:
       # Generous timeouts: the AI service may be waking from sleep on the free plan.
       - key: AI_SERVICE_CONNECT_TIMEOUT
         value: 30s
+      # Must exceed the AI service's worst case (retries, backoff, embeddings); checked by test_render_config.py.
       - key: AI_SERVICE_READ_TIMEOUT
-        value: 90s
+        value: 100s
       # Must equal AI_SERVICE_SHARED_SECRET on the AI service. Set the same random value on both.
       - key: AI_SERVICE_SHARED_SECRET
         sync: false
@@ -142,9 +146,8 @@ services:
     # ("User location is not supported for the API use").
     region: oregon
     rootDir: ai-service
-    # CPU-only torch first: the default PyPI wheel drags in ~2.5 GB of CUDA libraries the free
-    # (GPU-less) instance cannot use, which made deploys time out before the port opened.
-    buildCommand: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install -r requirements.txt
+    # Slim install: no torch, sentence-transformers or faster-whisper (they exceed the free plan's 512 MB).
+    buildCommand: pip install -r requirements-render.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
@@ -159,24 +162,41 @@ services:
         value: false
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
+      # Per attempt; one retry after a timeout, 429 or 5xx. The whole chain must fit inside the API's
+      # AI_SERVICE_READ_TIMEOUT, which tests/test_render_config.py checks.
       - key: GEMINI_TIMEOUT_SECONDS
-        value: 30
+        value: 25
+      - key: GEMINI_RETRIES
+        value: 1
+      - key: GEMINI_RETRY_BACKOFF_SECONDS
+        value: 2
+      - key: GEMINI_RETRY_BACKOFF_MAX_SECONDS
+        value: 10
+      - key: GEMINI_MAX_CONCURRENCY
+        value: 4
       # Render's Python runtime has no Tesseract binary; Gemini reads prescription images instead.
       - key: PRESCRIPTION_OCR_ENGINE
         value: gemini
-      - key: RAG_EMBEDDING_MODEL
-        value: sentence-transformers/all-MiniLM-L6-v2
+      # Gemini embeddings and Gemini transcription: no local model is loaded into memory (free plan: 512 MB).
+      - key: RAG_EMBEDDING_ENGINE
+        value: gemini
+      - key: RAG_GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: RAG_GEMINI_EMBEDDING_DIMENSIONS
+        value: 768
+      - key: RAG_GEMINI_EMBEDDING_TIMEOUT_SECONDS
+        value: 10
+      - key: RAG_EMBEDDING_CACHE_SIZE
+        value: 2000
+      # Keyword (BM25) + dense ranking: exact medicine names matter in records. Values chosen from the RAG eval.
+      - key: RAG_HYBRID
+        value: true
       - key: RAG_TOP_K
         value: 4
-      # Fresh Render instances have no cached model; allow a one-time download.
-      - key: RAG_EMBEDDING_OFFLINE
-        value: false
-      - key: VOICE_MODEL
-        value: base
-      - key: VOICE_DEVICE
-        value: cpu
-      - key: VOICE_COMPUTE_TYPE
-        value: int8
+      - key: VOICE_ENGINE
+        value: gemini
+      - key: LOG_LEVEL
+        value: INFO
 
 databases:
   - name: arogya-setu-db

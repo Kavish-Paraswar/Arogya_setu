@@ -41,6 +41,16 @@ brew install tesseract
 Voice transcription uses local `faster-whisper`. The first real transcription can download the configured Whisper model
 (`VOICE_MODEL=base` by default) unless it is already cached.
 
+### Low-memory hosts (Render free plan)
+
+The local models (sentence-transformers with torch for RAG, faster-whisper for voice) need more than 512 MB. Set
+`RAG_EMBEDDING_ENGINE=gemini` (Gemini embeddings, `RAG_GEMINI_EMBEDDING_MODEL=gemini-embedding-001`) and
+`VOICE_ENGINE=gemini` (Gemini transcribes the audio), and install `requirements-render.txt`, which leaves those
+libraries out. The service then uses about 150 MB. Both settings default to `local`.
+
+Gemini calls are retried `GEMINI_RETRIES` times (default 1) after a timeout, a 429 or a 5xx error, each attempt
+waiting up to `GEMINI_TIMEOUT_SECONDS`.
+
 ## Run
 
 ```bash

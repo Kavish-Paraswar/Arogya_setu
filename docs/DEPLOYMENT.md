@@ -94,7 +94,8 @@ After upgrading Twilio from trial to paid, set `VOICE_TRIAL_MINIMAL_REQUEST=fals
 | Services sleep after 15 min idle | First request takes about 1 minute; a call request may wait for the API to wake | Paid "Starter" plan, or an uptime pinger on `/health` |
 | **Free PostgreSQL is deleted after 30 days** | All data is lost; the API then fails to start | Upgrade the DB to a paid plan, or recreate it before expiry (Render emails you) |
 | Ephemeral disk | **Doctor verification documents** (stored under `uploads/`) are lost when the API restarts or redeploys | Paid plan with a persistent disk mounted at `/app/uploads`, or ask the doctor to re-upload before approval |
-| 512 MB RAM | Fine for the API (about 340 MB). The AI service loads Whisper and embeddings on demand | Paid plan if the AI service restarts under load |
+| 512 MB RAM | Fine for the API (about 340 MB). The AI service runs without local models (about 150 MB): RAG embeddings and voice transcription go to Gemini (`RAG_EMBEDDING_ENGINE=gemini`, `VOICE_ENGINE=gemini`, slim `requirements-render.txt`) | Loading the local models instead exceeds 512 MB and Render restarts the service |
+| Gemini blocks Render's Singapore region ("User location is not supported") | The AI service runs in Oregon (`arogya-setu-ai-us`) | — |
 | No Tesseract on Render Python | OCR uses Gemini vision (`PRESCRIPTION_OCR_ENGINE=gemini`) | — |
 
 ## 7. Troubleshooting
