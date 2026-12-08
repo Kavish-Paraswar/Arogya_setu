@@ -7,7 +7,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 @Configuration
-@EnableConfigurationProperties(AiServiceProperties.class)
+@EnableConfigurationProperties({AiServiceProperties.class, AiLimitsProperties.class})
 public class AiServiceConfig {
 
     public static final String SERVICE_KEY_HEADER = "X-AI-Service-Key";

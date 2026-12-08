@@ -87,6 +87,17 @@ class PrescriptionOcrAiServiceTest {
                 .hasMessage("AI prescription digitizer returned an invalid draft.");
     }
 
+    @Test
+    void sizeLimitComesFromConfiguration() {
+        com.arogya.rural.config.AiLimitsProperties limits = new com.arogya.rural.config.AiLimitsProperties();
+        limits.getOcr().setMaxImageBytes(2L * 1024 * 1024);
+        PrescriptionOcrAiService limited = new PrescriptionOcrAiService(prescriptionOcrClient, limits);
+        MockMultipartFile file = new MockMultipartFile("file", "rx.png", "image/png", new byte[3 * 1024 * 1024]);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> limited.extract(doctorPrincipal(), file))
+                .hasMessage("Prescription image must be 2 MB or smaller");
+    }
+
     private MockMultipartFile imageFile() {
         return new MockMultipartFile("file", "prescription.png", "image/png", new byte[]{1, 2, 3});
     }

@@ -1,5 +1,6 @@
 package com.arogya.rural.service;
 
+import com.arogya.rural.config.AiLimitsProperties;
 import com.arogya.rural.dto.request.MedicalRecordQuestionRequest;
 import com.arogya.rural.dto.response.MedicalRecordQaResponse;
 import com.arogya.rural.entity.Doctor;
@@ -133,6 +134,47 @@ class MedicalRecordQaServiceTest {
         assertThatThrownBy(() -> service.ask(doctorPrincipal(), 12L, request("Summarize history")))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("No medical records are available for this patient");
+    }
+
+    @Test
+    void buildDocumentsKeepsNewestWithinTheCountLimitAndMarksTruncatedText() {
+        AiLimitsProperties limits = new AiLimitsProperties();
+        limits.getRag().setMaxDocuments(3);
+        limits.getRag().setMaxDocumentChars(300);
+        MedicalRecordQaService limited = new MedicalRecordQaService(ragClient, patientRepository, doctorRepository,
+                medicalRecordRepository, prescriptionRepository, appointmentRepository, limits);
+        Patient patient = patient(7L);
+        Doctor doctor = doctor(9L, 88L);
+        MedicalRecord newest = record(31L, patient, doctor);
+        newest.setNotes("x".repeat(1000));
+        MedicalRecord middle = record(32L, patient, doctor);
+        MedicalRecord oldest = record(33L, patient, doctor);
+        when(prescriptionRepository.findByMedicalRecordIdIn(List.of(31L, 32L, 33L))).thenReturn(List.of(
+                prescription(41L, newest, patient, doctor), prescription(42L, middle, patient, doctor),
+                prescription(43L, oldest, patient, doctor)));
+
+        List<FastApiMedicalRecordRagClient.RagDocument> documents = limited.buildDocuments(List.of(newest, middle, oldest));
+
+        assertThat(documents).extracting(FastApiMedicalRecordRagClient.RagDocument::id)
+                .containsExactly("medical-record-31", "prescription-41", "medical-record-32");
+        assertThat(documents.get(0).text()).hasSize(300).endsWith("[truncated]");
+        assertThat(documents.get(1).text()).doesNotContain("[truncated]");
+    }
+
+    @Test
+    void buildDocumentsNeverContainNamesEmailOrPhone() {
+        Patient patient = patient(7L);
+        patient.setPhone("+919800000001");
+        Doctor doctor = doctor(9L, 88L);
+        MedicalRecord record = record(21L, patient, doctor);
+        when(prescriptionRepository.findByMedicalRecordIdIn(List.of(21L)))
+                .thenReturn(List.of(prescription(51L, record, patient, doctor)));
+
+        String allText = service.buildDocuments(List.of(record)).stream()
+                .map(FastApiMedicalRecordRagClient.RagDocument::text).reduce("", String::concat);
+
+        assertThat(allText).doesNotContain("Ananya", "Sharma", "Asha", "Iyer", "patient@example.com",
+                "doctor@example.com", "9800000001");
     }
 
     private MedicalRecordQuestionRequest request(String question) {

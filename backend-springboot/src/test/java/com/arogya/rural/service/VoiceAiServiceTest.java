@@ -79,6 +79,17 @@ class VoiceAiServiceTest {
                 .hasMessage("Voice transcription returned an invalid response.");
     }
 
+    @Test
+    void sizeLimitComesFromConfiguration() {
+        com.arogya.rural.config.AiLimitsProperties limits = new com.arogya.rural.config.AiLimitsProperties();
+        limits.getVoice().setMaxAudioBytes(2048);
+        VoiceAiService limited = new VoiceAiService(voiceClient, limits);
+        MockMultipartFile file = new MockMultipartFile("file", "voice.webm", "audio/webm", new byte[4096]);
+
+        assertThatThrownBy(() -> limited.transcribe(patientPrincipal(), file, "en"))
+                .hasMessage("Voice recording must be 2 KB or smaller");
+    }
+
     private MockMultipartFile audioFile() {
         return new MockMultipartFile("file", "voice.webm", "audio/webm", new byte[]{1, 2, 3});
     }
