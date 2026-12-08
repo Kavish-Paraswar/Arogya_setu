@@ -1,6 +1,7 @@
 import hashlib
 import logging
 import os
+import time
 import threading
 from collections import OrderedDict
 from functools import lru_cache
@@ -71,7 +72,7 @@ class EmbeddingService:
 
         if self.settings.rag_embedding_engine == "gemini":
             try:
-                return self._gemini_embeddings(texts, task_type=None)
+                return self._recorded(lambda: self._gemini_embeddings(texts, task_type=None))
             except Exception:
                 # Per call, not permanent: a transient API error must not disable Gemini embeddings for good.
                 logger.exception("Gemini embeddings failed; using hashing fallback for this request")
@@ -90,8 +91,8 @@ class EmbeddingService:
 
         if self.settings.rag_embedding_engine == "gemini":
             try:
-                return (self._gemini_embeddings(documents, task_type=TASK_DOCUMENT),
-                        self._gemini_embeddings([query], task_type=TASK_QUERY))
+                return self._recorded(lambda: (self._gemini_embeddings(documents, task_type=TASK_DOCUMENT),
+                                               self._gemini_embeddings([query], task_type=TASK_QUERY)))
             except Exception:
                 logger.exception("Gemini embeddings failed; using hashing fallback for documents and query")
                 vectors = self._hash_embeddings([*documents, query])
@@ -99,6 +100,20 @@ class EmbeddingService:
 
         vectors = self._local_embeddings([*documents, query])
         return vectors[:-1], vectors[-1:]
+
+    @staticmethod
+    def _recorded(call):
+        """Run a Gemini embedding call and record its outcome for GET /status (metadata only)."""
+        from app.services.gemini_client import OK, classify, record_outcome
+
+        started = time.monotonic()
+        try:
+            result = call()
+        except Exception as exception:
+            record_outcome("embeddings", classify(exception), int((time.monotonic() - started) * 1000))
+            raise
+        record_outcome("embeddings", OK, int((time.monotonic() - started) * 1000))
+        return result
 
     def _local_embeddings(self, texts: list[str]):
         if self._use_hashing_fallback:

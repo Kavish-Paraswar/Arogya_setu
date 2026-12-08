@@ -209,10 +209,25 @@ async def _generate_once(client, *, model, system, input, schema, model_cls, tim
                                 retry_after=_retry_after_seconds(exception)) from exception
 
 
+# Last call per feature, for GET /status. Metadata only, like the call log.
+_recent_outcomes: dict[str, dict] = {}
+
+
+def record_outcome(feature: str, outcome: str, latency_ms: int, attempts: int = 1) -> None:
+    _recent_outcomes[feature] = {"outcome": outcome, "latencyMs": latency_ms, "attempts": attempts,
+                                 "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+
+
+def recent_outcomes() -> dict[str, dict]:
+    return {feature: dict(values) for feature, values in sorted(_recent_outcomes.items())}
+
+
 def _log_call(label: str, model: str, attempts: int, started: float, outcome: str) -> None:
     # Metadata only: never prompt text, record content or personal data.
+    latency_ms = int((time.monotonic() - started) * 1000)
     logger.info("gemini_call feature=%s model=%s attempts=%d latency_ms=%d outcome=%s",
-                label, model, attempts, int((time.monotonic() - started) * 1000), outcome)
+                label, model, attempts, latency_ms, outcome)
+    record_outcome(label, outcome, latency_ms, attempts)
 
 
 def log_unavailable(label: str, failure: GeminiUnavailable, fallback_note: str = "") -> None:

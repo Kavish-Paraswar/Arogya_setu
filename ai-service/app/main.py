@@ -11,6 +11,7 @@ from app.routes.insights import router as insights_router
 from app.routes.ml import router as ml_router
 from app.routes.prescription_ocr import router as prescription_ocr_router
 from app.routes.rag import router as rag_router
+from app.routes.status import router as status_router
 from app.routes.triage import router as triage_router
 from app.routes.voice import router as voice_router
 from app.routes.calling_agent import router as calling_agent_router
@@ -52,6 +53,7 @@ def create_app() -> FastAPI:
     protected = [Depends(require_service_key)]
     # /health stays public for platform health checks; the voice-agent websocket has its own Twilio signature check.
     application.include_router(health_router)
+    application.include_router(status_router, dependencies=protected)
     application.include_router(triage_router, dependencies=protected)
     application.include_router(rag_router, dependencies=protected)
     application.include_router(clinical_notes_router, dependencies=protected)
