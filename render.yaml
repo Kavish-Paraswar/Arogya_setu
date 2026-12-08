@@ -140,7 +140,9 @@ services:
     plan: free
     region: singapore
     rootDir: ai-service
-    buildCommand: pip install -r requirements.txt
+    # CPU-only torch first: the default PyPI wheel drags in ~2.5 GB of CUDA libraries the free
+    # (GPU-less) instance cannot use, which made deploys time out before the port opened.
+    buildCommand: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
