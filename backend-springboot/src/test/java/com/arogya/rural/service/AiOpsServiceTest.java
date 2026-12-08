@@ -29,6 +29,7 @@ class AiOpsServiceTest {
     private HttpServer server;
     private final AtomicInteger healthCalls = new AtomicInteger();
     private final AtomicReference<String> statusQuery = new AtomicReference<>();
+    private final AtomicReference<String> requestId = new AtomicReference<>();
     private int statusCode = 200;
 
     private String startServer() throws Exception {
@@ -39,6 +40,7 @@ class AiOpsServiceTest {
         });
         server.createContext("/status", exchange -> {
             statusQuery.set(exchange.getRequestURI().getQuery());
+            requestId.set(exchange.getRequestHeaders().getFirst(AiCallMonitor.REQUEST_ID_HEADER));
             respond(exchange, statusCode, "{\"geminiModel\":\"gemini-2.5-flash\",\"geminiKeyConfigured\":true}");
         });
         server.start();
@@ -83,6 +85,7 @@ class AiOpsServiceTest {
         Map<String, Object> status = setup.ops().status(true);
 
         assertThat(statusQuery.get()).isEqualTo("probe=true");
+        assertThat(requestId.get()).matches("[0-9a-f]{8}"); // correlates the backend log line with the AI service
         @SuppressWarnings("unchecked")
         Map<String, Object> backend = (Map<String, Object>) status.get("backend");
         assertThat(backend).containsEntry("sharedSecretConfigured", true).containsEntry("readTimeoutMs", 5000L);

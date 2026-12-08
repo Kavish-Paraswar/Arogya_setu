@@ -29,8 +29,11 @@ Free Render services sleep after about 15 minutes idle, and the first request ca
 In Render → **arogya-setu-ai-us** → Environment:
 - [ ] `GEMINI_API_KEY` is set
 - [ ] `GEMINI_MODEL=gemini-2.5-flash` (3.7 keeps failing with "high demand" errors; 3.5 is too slow)
-- [ ] `GEMINI_TIMEOUT_SECONDS=25` and `GEMINI_RETRIES=1` (one retry after a slow or failed attempt)
+- [ ] `GEMINI_TIMEOUT_SECONDS=15` and `GEMINI_RETRIES=2` (a stuck text call is retried quickly)
+- [ ] `GEMINI_MEDIA_TIMEOUT_SECONDS=60` and `GEMINI_MEDIA_RETRIES=0` (prescription photos and voice take longer)
 - [ ] `RAG_EMBEDDING_ENGINE=gemini` and `VOICE_ENGINE=gemini` (the local models exceed the free plan's memory)
+- [ ] `RAG_HYBRID=false`, `RAG_TOP_K=4`, `RAG_LINKED_CHUNKS=2` (chosen from the RAG evaluation; see DEPLOYMENT.md 6a)
+- [ ] As admin, open `/api/admin/ai/status?probe=true`: `aiService.reachable` is true, `probe.generation.outcome` and `probe.embeddings.outcome` are `ok`
 
 In Render → **arogya-setu-api** → Environment (for Phase 11 calling):
 - [ ] `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` are set

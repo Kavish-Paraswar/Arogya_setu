@@ -14,7 +14,9 @@ patient data. Exit code 0 when recall@k and answer checks reach the targets, 2 o
 import argparse
 import asyncio
 import json
+import statistics
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -147,18 +149,45 @@ async def evaluate(settings: Settings, engine: str | None, data: dict, retrieval
         print("GEMINI_API_KEY is not set; skipping answer checks.")
         return 0 if passed else 2
 
-    answered = fallbacks = 0
-    for case in data["cases"]:
-        response = await rag.query(RagQueryRequest(
-            patientId=1, question=case["question"], documents=documents_for(data, case["history"])))
-        problems = answer_problems(case, response.answer)
-        fallbacks += response.source == "fallback"
-        answered += not problems
-        print(f"{'ok ' if not problems else 'MISS'} answer    {case['id']:28} source={response.source}"
-              + (f"  {'; '.join(problems)}" if problems else ""))
-    rate = answered / len(data["cases"])
-    print(f"\nanswer checks: {answered}/{len(data['cases'])} ({rate:.0%}, target {ANSWER_TARGET:.0%}); "
-          f"fallback answers: {fallbacks}")
+    from app.services import gemini_client
+
+    calls = {"generation_attempts": 0, "embedding_calls": 0}
+    original_record = gemini_client.record_outcome
+
+    def counting_record(feature, outcome, latency_ms, attempts=1):
+        if feature == "embeddings":
+            calls["embedding_calls"] += 1
+        else:
+            calls["generation_attempts"] += attempts
+        original_record(feature, outcome, latency_ms, attempts)
+
+    gemini_client.record_outcome = counting_record
+    try:
+        answered = fallbacks = 0
+        latencies: list[float] = []
+        by_category: dict[str, list[bool]] = {}
+        for case in data["cases"]:
+            started = time.monotonic()
+            response = await rag.query(RagQueryRequest(
+                patientId=1, question=case["question"], documents=documents_for(data, case["history"])))
+            latencies.append(time.monotonic() - started)
+            problems = answer_problems(case, response.answer)
+            fallbacks += response.source == "fallback"
+            answered += not problems
+            by_category.setdefault(case["category"], []).append(not problems)
+            print(f"{'ok ' if not problems else 'MISS'} answer    {case['id']:28} source={response.source} "
+                  f"{latencies[-1]:5.1f}s" + (f"  {'; '.join(problems)}" if problems else ""))
+    finally:
+        gemini_client.record_outcome = original_record
+
+    total = len(data["cases"])
+    rate = answered / total
+    ordered = sorted(latencies)
+    p95 = ordered[min(len(ordered) - 1, max(0, round(0.95 * len(ordered)) - 1))]
+    print(f"\nanswer checks: {answered}/{total} ({rate:.0%}, target {ANSWER_TARGET:.0%}); fallback answers: {fallbacks}")
+    print("by category: " + ", ".join(f"{name} {sum(v)}/{len(v)}" for name, v in sorted(by_category.items())))
+    print(f"latency p50 {statistics.median(latencies):.1f}s, p95 {p95:.1f}s; "
+          f"Gemini generation attempts {calls['generation_attempts']}, embedding calls {calls['embedding_calls']}")
     return 0 if passed and rate >= ANSWER_TARGET and fallbacks == 0 else 2
 
 

@@ -118,6 +118,9 @@ def test_clinical_note_fallback_is_labelled():
     service = ClinicalNoteService(no_key_settings())
     result = asyncio.run(service.generate(ClinicalNoteGenerateRequest(roughNotes="fever 3 days, gave paracetamol")))
     assert result.source == "fallback"
+    # The fallback never invents clinical content: the notes come back unchanged, every other field stays empty.
+    assert result.notes == "fever 3 days, gave paracetamol"
+    assert result.diagnosis == result.treatment == result.medicines == result.dosageInstructions == ""
 
 
 def test_rag_fallback_is_labelled_through_the_full_query():

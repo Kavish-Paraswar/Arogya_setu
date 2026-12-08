@@ -179,6 +179,36 @@ class AdminInsightsServiceTest {
     }
 
     @Test
+    void triageTrendWeeksAreBoundedByConfiguration() {
+        flags.setTriageTrendsEnabled(true);
+        when(events.findByEventDateBetween(any(), any())).thenReturn(List.of());
+        // Too few weeks is raised to baseline + 1; too many is capped at max-weeks (default 26).
+        assertThat((List<?>) service.triageTrends(1).get("weeks")).hasSize(9);
+        assertThat((List<?>) service.triageTrends(-5).get("weeks")).hasSize(9);
+        assertThat((List<?>) service.triageTrends(10_000).get("weeks")).hasSize(26);
+
+        InsightsProperties settings = new InsightsProperties();
+        settings.getTrends().setMaxWeeks(16);
+        settings.getTrends().setBaselineWeeks(4);
+        AdminInsightsService configured = new AdminInsightsService(flags, CLINIC, appointments, availability, events, noShow, settings);
+        assertThat((List<?>) configured.triageTrends(10_000).get("weeks")).hasSize(16);
+        assertThat((List<?>) configured.triageTrends(1).get("weeks")).hasSize(5);
+    }
+
+    @Test
+    void forecastHorizonIsBounded() {
+        flags.setDemandForecastEnabled(true);
+        when(appointments.findForInsights(any(), any())).thenReturn(List.of());
+        when(availability.findByAvailableDateBetween(any(), any())).thenReturn(List.of(slot("Wadi", TODAY)));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> low = (List<Map<String, Object>>) service.villageForecast(0).get("villages");
+        assertThat((List<?>) low.get(0).get("forecast")).hasSize(1);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> high = (List<Map<String, Object>>) service.villageForecast(500).get("villages");
+        assertThat((List<?>) high.get(0).get("forecast")).hasSize(8);
+    }
+
+    @Test
     void invalidInsightSettingsAreRejected() {
         try (jakarta.validation.ValidatorFactory factory = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
             jakarta.validation.Validator validator = factory.getValidator();
