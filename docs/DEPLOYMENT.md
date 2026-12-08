@@ -6,7 +6,7 @@ The whole stack is defined in [`render.yaml`](../render.yaml) (a Render Blueprin
 |---|---|---|
 | `arogya-setu-web` | Static site (React build) | https://arogya-setu-web.onrender.com |
 | `arogya-setu-api` | Docker web service (Spring Boot) | https://arogya-setu-api.onrender.com |
-| `arogya-setu-ai` | Python web service (FastAPI) | https://arogya-setu-ai.onrender.com |
+| `arogya-setu-ai-us` | Python web service (FastAPI) | https://arogya-setu-ai-us.onrender.com |
 | `arogya-setu-db` | PostgreSQL | internal only |
 
 Verified before release: the API image boots on PostgreSQL 16 inside a 512 MB memory limit (about 340 MB used). The full flow passes: admin login, publishing a slot, booking, medical record, prescription, record search, admin lists, voice tables. A production frontend build also logs in through a real browser.
@@ -40,8 +40,8 @@ Have these ready:
 | arogya-setu-api | `TWILIO_ACCOUNT_SID` | `AC…` |
 | arogya-setu-api | `TWILIO_AUTH_TOKEN` | Twilio auth token |
 | arogya-setu-api | `TWILIO_FROM_NUMBER` | `+1…` (E.164 format) |
-| arogya-setu-ai | `GEMINI_API_KEY` | Gemini key |
-| arogya-setu-ai | `AI_SERVICE_SHARED_SECRET` | **the same** shared secret |
+| arogya-setu-ai-us | `GEMINI_API_KEY` | Gemini key |
+| arogya-setu-ai-us | `AI_SERVICE_SHARED_SECRET` | **the same** shared secret |
 
    > Admin email and password are required. The API refuses to start without them.
    > Twilio values may be left empty; the app works, and calling just can't be switched on until they're set.
@@ -65,7 +65,7 @@ Changing `VITE_API_URL` needs **Manual Deploy → Clear build cache & deploy** o
 Open each one (on the free plan the first request after idling can take about a minute):
 
 - [ ] https://arogya-setu-api.onrender.com/health → `{"status":"ok"}`
-- [ ] https://arogya-setu-ai.onrender.com/health → `{"status":"ok", ...}`
+- [ ] https://arogya-setu-ai-us.onrender.com/health → `{"status":"ok", ...}`
 - [ ] https://arogya-setu-web.onrender.com → landing page
 - [ ] Log in with the admin email and password → admin overview
 - [ ] Register a patient (the demo location data covers Maharashtra → Pune), register a doctor, approve the doctor as admin, publish a slot, then book it

@@ -73,7 +73,7 @@ services:
         sync: false
 
       - key: AI_SERVICE_BASE_URL
-        value: https://arogya-setu-ai.onrender.com
+        value: https://arogya-setu-ai-us.onrender.com
       # Generous timeouts: the AI service may be waking from sleep on the free plan.
       - key: AI_SERVICE_CONNECT_TIMEOUT
         value: 30s
@@ -135,10 +135,12 @@ services:
         value: false
 
   - type: web
-    name: arogya-setu-ai
+    name: arogya-setu-ai-us
     runtime: python
     plan: free
-    region: singapore
+    # Oregon, not Singapore: Gemini rejects calls from Render's Singapore region
+    # ("User location is not supported for the API use").
+    region: oregon
     rootDir: ai-service
     # CPU-only torch first: the default PyPI wheel drags in ~2.5 GB of CUDA libraries the free
     # (GPU-less) instance cannot use, which made deploys time out before the port opened.

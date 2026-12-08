@@ -18,15 +18,15 @@ Plan for about 4–5 hours for the whole guide. Phases 0–9 cover the core prod
 |---|---|---|
 | Website | https://arogya-setu-web.onrender.com | http://localhost:5173 |
 | API | https://arogya-setu-api.onrender.com | http://localhost:5001 |
-| AI service | https://arogya-setu-ai.onrender.com | http://localhost:8000 |
+| AI service | https://arogya-setu-ai-us.onrender.com | http://localhost:8000 |
 
 ### 0.2 Wake the services (live only)
 Free Render services sleep after about 15 minutes idle, and the first request can take **up to 60 s**.
-- [ ] Open `https://arogya-setu-ai.onrender.com/health` → `{"status":"ok"...}`
+- [ ] Open `https://arogya-setu-ai-us.onrender.com/health` → `{"status":"ok"...}`
 - [ ] Open the website and wait until the login page loads. Then sign in once with any account to wake the API. If "Signing in..." hangs, wait 60 s and try again.
 
 ### 0.3 Check the settings that AI and calling depend on
-In Render → **arogya-setu-ai** → Environment:
+In Render → **arogya-setu-ai-us** → Environment:
 - [ ] `GEMINI_API_KEY` is set
 - [ ] `GEMINI_MODEL=gemini-3.5-flash` (3.7 keeps failing with "high demand" errors)
 - [ ] `GEMINI_TIMEOUT_SECONDS=30` or more
