@@ -34,6 +34,7 @@ class GeminiRagService:
                 model_cls=RagQueryResponse,
                 timeout=self.settings.gemini_timeout_seconds,
                 label="RAG",
+                settings=self.settings,
             )
         except GeminiUnavailable as failure:
             log_unavailable("RAG", failure, "using medical-record excerpt fallback")

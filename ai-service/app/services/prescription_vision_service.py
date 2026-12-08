@@ -51,6 +51,7 @@ class PrescriptionVisionService:
                 model_cls=PrescriptionVisionExtraction,
                 timeout=self.settings.gemini_timeout_seconds,
                 label="prescription vision",
+                settings=self.settings,
             )
         except GeminiUnavailable as failure:
             log_unavailable("prescription vision", failure)

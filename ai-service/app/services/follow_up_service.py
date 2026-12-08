@@ -32,6 +32,7 @@ class FollowUpService:
                 model_cls=FollowUpAnalysisResponse,
                 timeout=self.settings.gemini_timeout_seconds,
                 label="follow-up",
+                settings=self.settings,
             )
         except GeminiUnavailable as failure:
             # Provider details stay in server logs; callers only ever see these fixed messages.

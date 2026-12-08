@@ -37,6 +37,7 @@ class ClinicalNoteService:
                 model_cls=ClinicalNoteDraftResponse,
                 timeout=self.settings.gemini_timeout_seconds,
                 label="clinical note",
+                settings=self.settings,
             )
         except GeminiUnavailable as failure:
             log_unavailable("clinical note", failure, "using conservative fallback")

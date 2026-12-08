@@ -51,6 +51,7 @@ class GeminiTriageService:
             model_cls=TriageResponse,
             timeout=self.settings.gemini_timeout_seconds,
             label="triage",
+            settings=self.settings,
         )
 
     @staticmethod
