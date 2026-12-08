@@ -9,6 +9,7 @@ vi.mock('../src/api/records', () => ({ fetchRecords: vi.fn() }));
 vi.mock('../src/state/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'patient', patientId: 12 } }) }));
 vi.mock('../src/layouts/DashboardLayout', () => ({ default: ({ children }) => <main>{children}</main> }));
 vi.mock('../src/state/useFeatures', () => ({ useFeatures: () => ({}) }));
+vi.mock('../src/api/aiWarmup', () => ({ useAiWarmup: () => {} }));
 
 const flush = async () => { await act(async () => {}); };
 

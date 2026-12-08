@@ -12,6 +12,7 @@ import Button from './Button';
 import EmptyState from './EmptyState';
 import ProfileAvatar from './ProfileAvatar';
 import SectionCard from './SectionCard';
+import { useAiWarmup } from '../api/aiWarmup';
 
 const urgencyStyles = {
   LOW: 'border-field-100 bg-field-50 text-field-700',
@@ -38,6 +39,7 @@ const voiceLanguages = [
 ];
 
 export default function AiSymptomAssistant({ compact = false, doctorLimit, title = 'AI Symptom Assistant' }) {
+  useAiWarmup();
   const locale = useLocale();
   const features = useFeatures();
   const t = (text) => (locale?.translate ? locale.translate(text) : text);

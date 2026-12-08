@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { CheckCircle2, FileText, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
 import { extractPrescriptionDraft } from '../api/ai';
 import Button from './Button';
+import { useAiWarmup } from '../api/aiWarmup';
 
 const formatMedicineLine = (medicine = {}) => [medicine.name, medicine.dosage].filter(Boolean).join(' ');
 
@@ -32,6 +33,7 @@ export const prescriptionOcrDraftToForm = (draft = {}) => {
 };
 
 export default function AiPrescriptionOcrAssistant({ onApply, hasExistingValues = false, disabled = false }) {
+  useAiWarmup();
   const [file, setFile] = useState(null);
   const [draft, setDraft] = useState(null);
   const [extracting, setExtracting] = useState(false);

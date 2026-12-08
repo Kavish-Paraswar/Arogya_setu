@@ -5,6 +5,7 @@ import { CheckCircle2, FileText, RotateCcw, ShieldCheck, Sparkles, Trash2 } from
 import { generateClinicalNoteDraft } from '../api/ai';
 import AiFallbackNotice from './AiFallbackNotice';
 import Button from './Button';
+import { useAiWarmup } from '../api/aiWarmup';
 
 const exampleNotes = `Patient reports fever, cough and body pain for 3 days.
 Likely viral fever. Recommend rest and hydration.
@@ -20,6 +21,7 @@ const previewFields = [
 ];
 
 export default function AiClinicalNoteAssistant({ onApply, hasExistingValues = false, disabled = false }) {
+  useAiWarmup();
   const [roughNotes, setRoughNotes] = useState('');
   const [draft, setDraft] = useState(null);
   const [draftSource, setDraftSource] = useState('ai');

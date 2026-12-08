@@ -8,6 +8,7 @@ import Button from './Button';
 import EmptyState from './EmptyState';
 import AiFallbackNotice from './AiFallbackNotice';
 import SectionCard from './SectionCard';
+import { useAiWarmup } from '../api/aiWarmup';
 
 const suggestions = [
   'Summarize medical history',
@@ -23,6 +24,7 @@ const sourceLabel = (source = {}) => {
 };
 
 export default function AiMedicalRecordAssistant({ records = [], loading = false }) {
+  useAiWarmup();
   const patientOptions = useMemo(() => {
     const byId = new Map();
     records.forEach((record) => {

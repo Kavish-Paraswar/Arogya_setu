@@ -8,6 +8,7 @@ import * as ai from '../src/api/ai';
 
 vi.mock('../src/api/ai', () => ({ analyzeSymptoms: vi.fn(), transcribeVoice: vi.fn() }));
 vi.mock('../src/state/useFeatures', () => ({ useFeatures: () => ({}) }));
+vi.mock('../src/api/aiWarmup', () => ({ useAiWarmup: () => {} }));
 
 const assessment = (urgency) => ({
   assessment: { urgency, recommendedSpecialization: 'General Medicine', reason: 'r', recommendation: 'Go now', warningSigns: [] },
