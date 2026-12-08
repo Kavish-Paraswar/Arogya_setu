@@ -1227,6 +1227,18 @@ export const messages = {
     "hi": "अपने लक्षण कम से कम 5 अक्षरों में बताएँ।",
     "mr": "तुमची लक्षणे किमान 5 अक्षरांत सांगा."
   },
+  "AI assistant is unavailable right now; showing general guidance.": {
+    "hi": "AI सहायक अभी उपलब्ध नहीं है; सामान्य मार्गदर्शन दिखाया जा रहा है।",
+    "mr": "AI सहाय्यक सध्या उपलब्ध नाही; सामान्य मार्गदर्शन दाखवत आहोत."
+  },
+  "AI assistant is unavailable right now; showing matching record excerpts instead of an answer.": {
+    "hi": "AI सहायक अभी उपलब्ध नहीं है; उत्तर की जगह मिलते-जुलते रिकॉर्ड अंश दिखाए जा रहे हैं।",
+    "mr": "AI सहाय्यक सध्या उपलब्ध नाही; उत्तराऐवजी जुळणारे रेकॉर्ड उतारे दाखवत आहोत."
+  },
+  "AI assistant is unavailable right now; your notes were kept unchanged for you to complete.": {
+    "hi": "AI सहायक अभी उपलब्ध नहीं है; आपके नोट्स बिना बदलाव के रखे गए हैं ताकि आप उन्हें पूरा कर सकें।",
+    "mr": "AI सहाय्यक सध्या उपलब्ध नाही; तुमच्या नोंदी बदल न करता ठेवल्या आहेत, त्या तुम्ही पूर्ण करू शकता."
+  },
   "AI symptom assistant is temporarily unavailable.": {
     "hi": "AI लक्षण सहायक अभी उपलब्ध नहीं है।",
     "mr": "AI लक्षण सहाय्यक सध्या उपलब्ध नाही."

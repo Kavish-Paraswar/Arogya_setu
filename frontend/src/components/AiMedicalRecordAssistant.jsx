@@ -6,6 +6,7 @@ import { askMedicalRecords } from '../api/ai';
 import { formatDate, getPatientName } from '../utils/formatters';
 import Button from './Button';
 import EmptyState from './EmptyState';
+import AiFallbackNotice from './AiFallbackNotice';
 import SectionCard from './SectionCard';
 
 const suggestions = [
@@ -144,6 +145,8 @@ export default function AiMedicalRecordAssistant({ records = [], loading = false
         <div className="space-y-4">
           {answer ? (
             <>
+              <AiFallbackNotice source={answer.source}
+                message="AI assistant is unavailable right now; showing matching record excerpts instead of an answer." />
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <p className="flex items-center gap-2 text-sm font-semibold text-brand-700">
                   <MessageSquareText size={18} aria-hidden="true" /> <LocalizedText text="Answer" /> </p>

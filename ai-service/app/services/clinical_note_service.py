@@ -59,6 +59,7 @@ class ClinicalNoteService:
     @staticmethod
     def _fallback_draft(rough_notes: str) -> ClinicalNoteDraftResponse:
         return ClinicalNoteDraftResponse(
+            source="fallback",
             diagnosis="",
             treatment="",
             medicines="",

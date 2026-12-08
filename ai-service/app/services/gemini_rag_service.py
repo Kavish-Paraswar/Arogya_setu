@@ -55,7 +55,7 @@ class GeminiRagService:
     @staticmethod
     def _fallback_response(retrieved_context: list[dict]) -> RagQueryResponse:
         if not retrieved_context:
-            return RagQueryResponse(answer=NOT_AVAILABLE, sources=[], retrievedChunks=0)
+            return RagQueryResponse(answer=NOT_AVAILABLE, sources=[], retrievedChunks=0, source="fallback")
 
         snippets = []
         sources: list[RagSource] = []
@@ -76,10 +76,12 @@ class GeminiRagService:
                 snippets.append(text[:450])
 
         if not snippets:
-            return RagQueryResponse(answer=NOT_AVAILABLE, sources=[], retrievedChunks=len(retrieved_context))
+            return RagQueryResponse(answer=NOT_AVAILABLE, sources=[], retrievedChunks=len(retrieved_context),
+                                    source="fallback")
 
         answer = "Relevant information from the patient's records: " + " ".join(snippets)
-        return RagQueryResponse(answer=answer[:2000], sources=sources, retrievedChunks=len(retrieved_context))
+        return RagQueryResponse(answer=answer[:2000], sources=sources, retrievedChunks=len(retrieved_context),
+                                source="fallback")
 
     @property
     def client(self) -> genai.Client:

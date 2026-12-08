@@ -81,6 +81,7 @@ class GeminiTriageService:
     def _safe_fallback(self, allowed_specializations: list[str], language: str) -> TriageResponse:
         specialization = self._fallback_specialization(allowed_specializations)
         return TriageResponse(
+            source="fallback",
             urgency=Urgency.MEDIUM,
             recommendedSpecialization=specialization,
             reason=self._fallback_reason(language),

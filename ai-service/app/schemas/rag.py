@@ -66,6 +66,8 @@ class RagQueryResponse(BaseModel):
     answer: str = Field(min_length=1, max_length=2000)
     sources: list[RagSource] = Field(default_factory=list, max_length=12)
     retrievedChunks: int = Field(ge=0)
+    # "fallback" when Gemini was unavailable and a safe default was returned instead (shown to the user).
+    source: Literal["ai", "fallback"] = "ai"
 
 
 RAG_RESPONSE_SCHEMA = {

@@ -1,4 +1,5 @@
 import LocalizedText from './LocalizedText';
+import AiFallbackNotice from './AiFallbackNotice';
 import { apiError } from '../utils/apiError';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -249,6 +250,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
         <div className="space-y-4">
           {assessment ? (
             <>
+              <AiFallbackNotice source={assessment.source} />
               <div className={`rounded-lg border p-4 ${urgencyStyles[assessment.urgency] || urgencyStyles.MEDIUM}`}>
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] opacity-80"><LocalizedText text="How urgent it sounds" /></p>
                 <div className="mt-2 flex items-center gap-3">

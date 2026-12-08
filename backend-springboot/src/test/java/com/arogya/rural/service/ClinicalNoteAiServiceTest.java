@@ -90,6 +90,7 @@ class ClinicalNoteAiServiceTest {
         assertThat(response.getMedicines()).isEmpty();
         assertThat(response.getDosageInstructions()).isEmpty();
         assertThat(response.getNotes()).isEqualTo("patient fever and cough");
+        assertThat(response.getSource()).isEqualTo("fallback");
     }
 
     private ClinicalNoteDraftRequest request(String roughNotes) {

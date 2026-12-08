@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -22,6 +24,8 @@ class ClinicalNoteDraftResponse(BaseModel):
     medicines: str = Field(default="", max_length=800)
     dosageInstructions: str = Field(default="", max_length=800)
     notes: str = Field(default="", max_length=1200)
+    # "fallback" when Gemini was unavailable and a safe default was returned instead (shown to the user).
+    source: Literal["ai", "fallback"] = "ai"
 
     @field_validator("diagnosis", "treatment", "medicines", "dosageInstructions", "notes", mode="before")
     @classmethod
