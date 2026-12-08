@@ -70,7 +70,9 @@ async def generate_json(
     except errors.APIError as exception:
         raise GeminiUnavailable("api_error", f"{exception.code}: {exception.message}") from exception
     except Exception as exception:
-        raise GeminiUnavailable("failed", type(exception).__name__) from exception
+        # The interactions API raises its own error classes (e.g. BadRequestError for an invalid API key),
+        # which are not errors.APIError: keep the message so the server log says what actually went wrong.
+        raise GeminiUnavailable("failed", f"{type(exception).__name__}: {str(exception)[:300]}") from exception
 
 
 def log_unavailable(label: str, failure: GeminiUnavailable, fallback_note: str = "") -> None:

@@ -28,7 +28,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Set `GEMINI_API_KEY` in `.env`. `GEMINI_MODEL` defaults to `gemini-3.7-flash` and can be changed without code edits.
+Set `GEMINI_API_KEY` in `.env`. `GEMINI_MODEL` defaults to `gemini-2.5-flash` and can be changed without code edits.
 The RAG assistant uses local SentenceTransformers embeddings. `RAG_EMBEDDING_MODEL` defaults to
 `sentence-transformers/all-MiniLM-L6-v2`.
 Prescription OCR uses local Tesseract through `pytesseract`, so install the system binary separately before using real

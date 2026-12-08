@@ -12,10 +12,13 @@ SERVICE_KEY_HEADER = "X-AI-Service-Key"
 
 def require_service_key(x_ai_service_key: str | None = Header(default=None, alias=SERVICE_KEY_HEADER)) -> None:
     """Reject callers without the shared secret. When no secret is configured, every caller is allowed."""
-    expected = get_settings().ai_service_shared_secret
+    # Trimmed on both sides, as the Spring backend trims before sending: a stray space or newline
+    # pasted into a dashboard must not make every AI call fail with 401.
+    expected = get_settings().ai_service_shared_secret.strip()
     if not expected:
         return
-    if not x_ai_service_key or not secrets.compare_digest(x_ai_service_key.encode("utf-8"), expected.encode("utf-8")):
+    received = (x_ai_service_key or "").strip()
+    if not received or not secrets.compare_digest(received.encode("utf-8"), expected.encode("utf-8")):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing AI service key.")
 
 

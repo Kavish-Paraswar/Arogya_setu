@@ -156,7 +156,7 @@ services:
       - key: AI_SERVICE_EXPOSE_DOCS
         value: false
       - key: GEMINI_MODEL
-        value: gemini-3.7-flash
+        value: gemini-2.5-flash
       - key: GEMINI_TIMEOUT_SECONDS
         value: 30
       # Render's Python runtime has no Tesseract binary; Gemini reads prescription images instead.

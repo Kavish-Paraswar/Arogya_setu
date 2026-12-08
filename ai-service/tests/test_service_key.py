@@ -56,3 +56,10 @@ def test_docs_can_be_disabled(monkeypatch):
     client = client_with_secret(monkeypatch, None)
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+def test_stray_whitespace_around_secret_is_ignored(monkeypatch):
+    # The backend trims before sending; a trailing newline pasted into the dashboard must still match.
+    client = client_with_secret(monkeypatch, "s" * 40 + "\n ")
+    assert client.post("/triage", json=BODY, headers={"X-AI-Service-Key": "s" * 40}).status_code == 200
+    assert client.post("/triage", json=BODY, headers={"X-AI-Service-Key": "wrong"}).status_code == 401
