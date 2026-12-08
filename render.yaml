@@ -60,7 +60,7 @@ services:
       - key: CORS_ALLOWED_ORIGINS
         value: https://arogya-setu-web.onrender.com
       - key: LOCATIONS_IMPORT_CSV
-        value: data/render-demo-locations.csv
+        value: data/lgd_locations.csv.gz
 
       # First administrator. Created on startup only if the email does not exist; existing
       # credentials are never changed. Render asks for both values when the Blueprint is created.

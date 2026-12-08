@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +26,7 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.GZIPInputStream;
 
 @Component
 @Slf4j
@@ -107,10 +109,18 @@ public class LocationCsvImporter implements CommandLineRunner {
         }
     }
 
+    /** Opens the dataset as UTF-8 text; a ".gz" file (the full all-India dataset shipped in the image) is decompressed on the fly. */
+    private static BufferedReader openCsv(Path csvPath) throws IOException {
+        if (csvPath.getFileName().toString().toLowerCase().endsWith(".gz")) {
+            return new BufferedReader(new InputStreamReader(new GZIPInputStream(Files.newInputStream(csvPath), 1 << 16), StandardCharsets.UTF_8), 1 << 16);
+        }
+        return Files.newBufferedReader(csvPath, StandardCharsets.UTF_8);
+    }
+
     private void importCsv(Path csvPath) throws IOException {
         log.info("Importing LGD locations from {}", csvPath);
 
-        try (BufferedReader reader = Files.newBufferedReader(csvPath, StandardCharsets.UTF_8)) {
+        try (BufferedReader reader = openCsv(csvPath)) {
             String headerLine = reader.readLine();
             if (headerLine == null) {
                 throw new IOException("Location CSV is empty: " + csvPath);

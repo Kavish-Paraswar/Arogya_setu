@@ -67,6 +67,18 @@ class LocationDatasetTest {
     }
 
     @Test
+    void importsGzipCompressedDataset() throws IOException {
+        Path file = directory.resolve("locations.csv.gz");
+        try (var out = new java.util.zip.GZIPOutputStream(Files.newOutputStream(file))) {
+            out.write(DATA.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        load(file);
+        assertThat(locations.count()).isEqualTo(3);
+        assertThat(service.listStates()).extracting("name").containsExactly("State A", "State B");
+        assertThat(service.listVillages(100)).extracting("name").containsExactly("Village, One");
+    }
+
+    @Test
     void skipsUnchangedFileButImportsChangedFileEvenWithSameRowCount() throws IOException {
         Path file = Files.writeString(directory.resolve("locations.csv"), DATA);
         load(file);

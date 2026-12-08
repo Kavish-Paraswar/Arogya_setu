@@ -12,6 +12,8 @@ WORKDIR /app
 
 COPY --from=build /app/target/arogya-rural-backend-1.0.0.jar app.jar
 COPY data/render-demo-locations.csv data/render-demo-locations.csv
+# Full all-India LGD dataset (gzip). Imported once on first start, then skipped while unchanged.
+COPY data/lgd_locations.csv.gz data/lgd_locations.csv.gz
 
 EXPOSE 10000
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -25,9 +25,12 @@ public class ArogyaRuralApplication {
                     .append(':')
                     .append(uri.getPort() > 0 ? uri.getPort() : 5432)
                     .append(uri.getRawPath());
-            if (uri.getRawQuery() != null && !uri.getRawQuery().isBlank()) {
-                jdbcUrl.append('?').append(uri.getRawQuery());
+            String query = uri.getRawQuery() == null || uri.getRawQuery().isBlank() ? "" : uri.getRawQuery();
+            // Multi-row batch inserts make the one-time all-India location import (≈677k rows) much faster.
+            if (!query.contains("reWriteBatchedInserts")) {
+                query = query.isEmpty() ? "reWriteBatchedInserts=true" : query + "&reWriteBatchedInserts=true";
             }
+            jdbcUrl.append('?').append(query);
             System.setProperty("spring.datasource.url", jdbcUrl.toString());
         }
     }

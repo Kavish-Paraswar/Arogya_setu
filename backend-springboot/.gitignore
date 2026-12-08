@@ -9,6 +9,8 @@ data/*
 !data/render-demo-locations.csv
 *.csv
 !data/render-demo-locations.csv
+# Compressed all-India LGD dataset used by the Render image (the raw CSV stays local).
+!data/lgd_locations.csv.gz
 *.xlsx
 *.parquet
 *.7z

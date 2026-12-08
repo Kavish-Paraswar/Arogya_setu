@@ -3,4 +3,5 @@ target
 src/main/resources/application-local.properties
 data/*
 !data/render-demo-locations.csv
+!data/lgd_locations.csv.gz
 *.log
