@@ -51,6 +51,8 @@ class TriageResponse(BaseModel):
     reason: str = Field(min_length=1, max_length=300)
     recommendation: str = Field(min_length=1, max_length=300)
     warningSigns: list[str] = Field(max_length=8)
+    # "fallback" when Gemini was unavailable and a safe default was returned instead (shown to the user).
+    source: Literal["ai", "fallback"] = "ai"
 
 
 TRIAGE_RESPONSE_SCHEMA = {

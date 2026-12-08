@@ -17,4 +17,6 @@ public class AiTriageAssessmentResponse {
     private String reason;
     private String recommendation;
     private List<String> warningSigns = new ArrayList<>();
+    /** "ai" for a model answer, "fallback" when the AI was unavailable and a safe default was returned. */
+    private String source = "ai";
 }

@@ -15,7 +15,8 @@ import com.arogya.rural.repository.MedicalRecordRepository;
 import com.arogya.rural.repository.PatientRepository;
 import com.arogya.rural.repository.PrescriptionRepository;
 import com.arogya.rural.security.UserPrincipal;
-import lombok.RequiredArgsConstructor;
+import com.arogya.rural.config.AiLimitsProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,8 +27,9 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-@RequiredArgsConstructor
 public class MedicalRecordQaService {
+
+    static final String TRUNCATED_MARKER = "\n[truncated]";
 
     private final FastApiMedicalRecordRagClient ragClient;
     private final PatientRepository patientRepository;
@@ -35,6 +37,32 @@ public class MedicalRecordQaService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final AppointmentRepository appointmentRepository;
+    private final int maxDocuments;
+    private final int maxDocumentChars;
+
+    @Autowired
+    public MedicalRecordQaService(FastApiMedicalRecordRagClient ragClient, PatientRepository patientRepository,
+                                  DoctorRepository doctorRepository, MedicalRecordRepository medicalRecordRepository,
+                                  PrescriptionRepository prescriptionRepository,
+                                  AppointmentRepository appointmentRepository, AiLimitsProperties limits) {
+        this.ragClient = ragClient;
+        this.patientRepository = patientRepository;
+        this.doctorRepository = doctorRepository;
+        this.medicalRecordRepository = medicalRecordRepository;
+        this.prescriptionRepository = prescriptionRepository;
+        this.appointmentRepository = appointmentRepository;
+        this.maxDocuments = limits.getRag().getMaxDocuments();
+        this.maxDocumentChars = limits.getRag().getMaxDocumentChars();
+    }
+
+    /** Default limits; used by unit tests. */
+    public MedicalRecordQaService(FastApiMedicalRecordRagClient ragClient, PatientRepository patientRepository,
+                                  DoctorRepository doctorRepository, MedicalRecordRepository medicalRecordRepository,
+                                  PrescriptionRepository prescriptionRepository,
+                                  AppointmentRepository appointmentRepository) {
+        this(ragClient, patientRepository, doctorRepository, medicalRecordRepository, prescriptionRepository,
+                appointmentRepository, new AiLimitsProperties());
+    }
 
     @Transactional(readOnly = true)
     public MedicalRecordQaResponse ask(
@@ -81,6 +109,8 @@ public class MedicalRecordQaService {
     /**
      * Builds de-identified documents for the AI service: no patient or doctor names are included,
      * because answering record questions does not need them. Prescriptions load in one query.
+     * Records arrive newest first; at most ai.rag.max-documents documents are sent (older ones are left out)
+     * and text longer than ai.rag.max-document-chars is cut with a "[truncated]" marker.
      */
     List<FastApiMedicalRecordRagClient.RagDocument> buildDocuments(List<MedicalRecord> records) {
         List<Long> recordIds = records.stream().map(MedicalRecord::getId).toList();
@@ -99,7 +129,16 @@ public class MedicalRecordQaService {
                 documents.add(prescriptionDocument(record, prescription));
             }
         }
-        return documents;
+        return documents.stream().limit(maxDocuments).map(this::bounded).toList();
+    }
+
+    private FastApiMedicalRecordRagClient.RagDocument bounded(FastApiMedicalRecordRagClient.RagDocument document) {
+        String text = document.text();
+        if (text.length() <= maxDocumentChars) {
+            return document;
+        }
+        String cut = text.substring(0, Math.max(0, maxDocumentChars - TRUNCATED_MARKER.length())) + TRUNCATED_MARKER;
+        return new FastApiMedicalRecordRagClient.RagDocument(document.id(), document.type(), cut, document.metadata());
     }
 
     private FastApiMedicalRecordRagClient.RagDocument medicalRecordDocument(MedicalRecord record) {

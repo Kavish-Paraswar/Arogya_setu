@@ -28,6 +28,10 @@ class MappedEmbeddings:
             rows.append(vector / np.linalg.norm(vector))
         return np.vstack(rows)
 
+    def embed_for_retrieval(self, documents, query):
+        vectors = self.embed([*documents, query])
+        return vectors[:-1], vectors[-1:]
+
 
 def service(embeddings, **overrides):
     rag = RagService(embeddings, StubAnswer())

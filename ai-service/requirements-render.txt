@@ -1,0 +1,15 @@
+# Render (free plan, 512 MB): everything except the local AI models. On Render, RAG_EMBEDDING_ENGINE=gemini
+# and VOICE_ENGINE=gemini replace sentence-transformers (with torch) and faster-whisper, which together exceed
+# the plan's memory. Keep this list in step with requirements.txt.
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+google-genai>=3.8.0,<4
+pydantic>=2.8.0
+pydantic-settings>=2.4.0
+faiss-cpu>=1.8.0
+python-multipart>=0.0.9
+Pillow>=10.0.0
+pytesseract>=0.3.10
+httpx>=0.28.1,<1
+twilio>=9.0,<10
+scikit-learn>=1.3

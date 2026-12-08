@@ -5,6 +5,7 @@ import { BellPlus, CalendarDays, CheckCircle2, Search, ShieldCheck, Trash2 } fro
 import { analyzeFollowUp, createFollowUpReminder } from '../api/ai';
 import { formatDate } from '../utils/formatters';
 import Button from './Button';
+import { useAiWarmup } from '../api/aiWarmup';
 
 const buildConsultationNotes = (visitForm = {}) => [
   visitForm.diagnosis ? `Diagnosis: ${visitForm.diagnosis}` : '',
@@ -15,6 +16,7 @@ const buildConsultationNotes = (visitForm = {}) => [
 ].filter(Boolean).join('\n');
 
 export default function AiFollowUpAssistant({ patientId, sourceAppointmentId, visitDate, visitForm, disabled = false }) {
+  useAiWarmup();
   const requestVersion=useRef(0);
   const [analysis, setAnalysis] = useState(null);
   const [followUpDate, setFollowUpDate] = useState('');

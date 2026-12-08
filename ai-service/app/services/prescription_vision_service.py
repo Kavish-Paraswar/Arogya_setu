@@ -49,8 +49,10 @@ class PrescriptionVisionService:
                 input=parts,
                 schema=PRESCRIPTION_VISION_RESPONSE_SCHEMA,
                 model_cls=PrescriptionVisionExtraction,
-                timeout=self.settings.gemini_timeout_seconds,
+                timeout=self.settings.media_timeout_seconds(),
+                retries=self.settings.media_retries(),
                 label="prescription vision",
+                settings=self.settings,
             )
         except GeminiUnavailable as failure:
             log_unavailable("prescription vision", failure)

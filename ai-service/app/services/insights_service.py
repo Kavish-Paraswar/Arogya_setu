@@ -109,6 +109,7 @@ class InsightsService:
             model_cls=model_cls,
             timeout=self.settings.gemini_timeout_seconds,
             label=label,
+            settings=self.settings,
         )
 
     @property

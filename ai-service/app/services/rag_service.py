@@ -61,8 +61,9 @@ class RagService:
     def _retrieve(self, question: str, chunks: list[RagChunk]) -> list[RagChunk]:
         import faiss
 
-        chunk_embeddings = self.embedding_service.embed([chunk.text for chunk in chunks])
-        question_embedding = self.embedding_service.embed([question])
+        # Documents and question are embedded together so a fallback always covers both (one vector space).
+        chunk_embeddings, question_embedding = self.embedding_service.embed_for_retrieval(
+            [chunk.text for chunk in chunks], question)
         index = faiss.IndexFlatIP(chunk_embeddings.shape[1])
         index.add(chunk_embeddings)
 
@@ -71,12 +72,12 @@ class RagService:
         if not self.settings.rag_hybrid and min_score <= 0:
             # Default path, unchanged: plain dense top-k.
             _, indices = index.search(question_embedding, top_k)
-            return [chunks[index] for index in indices[0] if index >= 0]
+            return self._with_linked([int(i) for i in indices[0] if i >= 0], chunks)
 
         scores, indices = index.search(question_embedding, len(chunks))
         dense = [int(i) for score, i in zip(scores[0], indices[0]) if i >= 0 and (min_score <= 0 or score >= min_score)]
         if not self.settings.rag_hybrid:
-            return [chunks[i] for i in dense[:top_k]]
+            return self._with_linked(dense[:top_k], chunks)
 
         # Keyword matches count even if their dense score is below the cutoff: an exact medicine name is strong evidence.
         keyword = self._keyword_ranking(question, chunks)
@@ -85,7 +86,28 @@ class RagService:
             for rank, i in enumerate(ranking):
                 fused[i] = fused.get(i, 0.0) + 1.0 / (RRF_K + rank + 1)
         ordered = sorted(fused, key=lambda i: (-fused[i], i))
-        return [chunks[i] for i in ordered[:top_k]]
+        return self._with_linked(ordered[:top_k], chunks)
+
+    def _with_linked(self, selected: list[int], chunks: list[RagChunk]) -> list[RagChunk]:
+        """Append up to RAG_LINKED_CHUNKS chunks from the same visits as the selected ones, in rank order."""
+        limit = self.settings.rag_linked_chunks
+        result = [chunks[i] for i in selected]
+        if limit <= 0:
+            return result
+        visits = [(chunks[i].metadata or {}).get("medicalRecordId") for i in selected]
+        chosen = set(selected)
+        added = 0
+        for visit in visits:
+            if visit is None:
+                continue
+            for i, chunk in enumerate(chunks):
+                if added >= limit:
+                    return result
+                if i not in chosen and (chunk.metadata or {}).get("medicalRecordId") == visit:
+                    result.append(chunk)
+                    chosen.add(i)
+                    added += 1
+        return result
 
     @staticmethod
     def _tokens(text: str) -> list[str]:

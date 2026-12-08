@@ -3,7 +3,9 @@ import { apiError } from '../utils/apiError';
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, FileText, RotateCcw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { generateClinicalNoteDraft } from '../api/ai';
+import AiFallbackNotice from './AiFallbackNotice';
 import Button from './Button';
+import { useAiWarmup } from '../api/aiWarmup';
 
 const exampleNotes = `Patient reports fever, cough and body pain for 3 days.
 Likely viral fever. Recommend rest and hydration.
@@ -19,8 +21,10 @@ const previewFields = [
 ];
 
 export default function AiClinicalNoteAssistant({ onApply, hasExistingValues = false, disabled = false }) {
+  useAiWarmup();
   const [roughNotes, setRoughNotes] = useState('');
   const [draft, setDraft] = useState(null);
+  const [draftSource, setDraftSource] = useState('ai');
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
   const [confirmApply, setConfirmApply] = useState(false);
@@ -49,6 +53,7 @@ export default function AiClinicalNoteAssistant({ onApply, hasExistingValues = f
         dosageInstructions: response.dosageInstructions || '',
         notes: response.notes || ''
       });
+      setDraftSource(response.source || 'ai');
     } catch (err) {
       setDraft(null);
       setError(apiError(err, 'AI clinical note assistant is temporarily unavailable.'));
@@ -80,6 +85,9 @@ export default function AiClinicalNoteAssistant({ onApply, hasExistingValues = f
           <FileText size={18} className="text-brand-700" aria-hidden="true" /> <LocalizedText text="AI Clinical Note Assistant" /> </p>
         {draft && <span className="text-xs font-semibold uppercase tracking-wide text-brand-700"><LocalizedText text="Draft only" /></span>}
       </div>
+
+      {draft && <AiFallbackNotice source={draftSource}
+        message="AI assistant is unavailable right now; your notes were kept unchanged for you to complete." />}
 
       <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
         <p className="flex items-start gap-2">

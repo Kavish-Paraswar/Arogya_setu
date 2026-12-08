@@ -1,8 +1,8 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.rag import RagDocument, RagSource
+from app.schemas.rag import RagDocument, RagSource, check_document_count
 
 
 class ExplainRequest(BaseModel):
@@ -28,7 +28,12 @@ EXPLAIN_RESPONSE_SCHEMA = {
 
 
 class SummaryRequest(BaseModel):
-    documents: list[RagDocument] = Field(min_length=1, max_length=200)
+    documents: list[RagDocument] = Field(min_length=1)
+
+    @field_validator("documents")
+    @classmethod
+    def limit_documents(cls, value: list[RagDocument]) -> list[RagDocument]:
+        return check_document_count(value)
 
 
 class SummaryResponse(BaseModel):

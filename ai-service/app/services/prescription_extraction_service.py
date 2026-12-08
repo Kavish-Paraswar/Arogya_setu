@@ -32,6 +32,7 @@ class PrescriptionExtractionService:
                 model_cls=PrescriptionOcrExtraction,
                 timeout=self.settings.gemini_timeout_seconds,
                 label="prescription OCR",
+                settings=self.settings,
             )
         except GeminiUnavailable as failure:
             # Provider details stay in server logs; callers only ever see these fixed messages.

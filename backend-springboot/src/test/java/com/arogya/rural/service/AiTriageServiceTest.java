@@ -58,6 +58,7 @@ class AiTriageServiceTest {
         verify(fastApiTriageClient).requestAssessment(eq("skin rash and severe itching"), specializationsCaptor.capture(), eq("en"));
         assertThat(specializationsCaptor.getValue()).containsExactly("Cardiology", "Dermatology");
         assertThat(response.getAssessment().getRecommendedSpecialization()).isEqualTo("Dermatology");
+        assertThat(response.getAssessment().getSource()).isEqualTo("ai");
         assertThat(response.getDoctors()).containsExactly(doctor);
         verify(doctorService).listDoctors(2L);
     }
@@ -74,6 +75,7 @@ class AiTriageServiceTest {
 
         assertThat(response.getAssessment().getRecommendedSpecialization()).isEqualTo("General Medicine");
         assertThat(response.getAssessment().getReason()).contains("qualified clinician");
+        assertThat(response.getAssessment().getSource()).isEqualTo("fallback");
         verify(doctorService).listDoctors(3L);
     }
 
@@ -111,6 +113,7 @@ class AiTriageServiceTest {
 
         assertThat(response.getAssessment().getRecommendedSpecialization()).isEqualTo("General Medicine");
         assertThat(response.getAssessment().getReason()).contains("qualified clinician");
+        assertThat(response.getAssessment().getSource()).isEqualTo("fallback");
         verify(doctorService).listDoctors(1L);
     }
 

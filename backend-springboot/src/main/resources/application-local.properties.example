@@ -34,6 +34,25 @@ app.timezone=Asia/Kolkata
 # true = refuse to start with a missing or default JWT secret (use true in production).
 app.require-strong-secrets=false
 
+# AI limits (keep equal to the AI service's RAG_MAX_DOCUMENTS, RAG_MAX_DOCUMENT_CHARS, VOICE_MAX_AUDIO_BYTES,
+# OCR_MAX_IMAGE_BYTES) and the background wake-up ping sent when an AI screen opens.
+ai.rag.max-documents=200
+ai.rag.max-document-chars=6000
+ai.voice.max-audio-bytes=15728640
+ai.ocr.max-image-bytes=5242880
+ai.warmup.enabled=true
+ai.warmup.min-interval-seconds=60
+
+# Admin analytics tuning (defaults shown; invalid values stop startup).
+insights.forecast.history-weeks=12
+insights.forecast.holt-alpha=0.5
+insights.forecast.holt-beta=0.3
+insights.trends.baseline-weeks=8
+insights.trends.alert-z-score=2.0
+insights.trends.alert-min-count=3
+insights.no-show.history-days=365
+insights.dashboard.trend-weeks=12
+
 # Opt-in features (all off by default; see README "Optional Features").
 features.explain-enabled=false
 features.previsit-summary-enabled=false

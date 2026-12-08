@@ -4,12 +4,11 @@ from io import BytesIO
 from fastapi import HTTPException, UploadFile, status
 from starlette.concurrency import run_in_threadpool
 
-from app.core.config import Settings, get_settings
+from app.core.config import Settings, format_megabytes, get_settings
 
 
 logger = logging.getLogger(__name__)
 
-MAX_IMAGE_BYTES = 5 * 1024 * 1024
 SUPPORTED_IMAGE_TYPES = {
     "image/png",
     "image/jpeg",
@@ -36,10 +35,11 @@ class OcrService:
         content = await file.read()
         if not content:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Prescription image is empty.")
-        if len(content) > MAX_IMAGE_BYTES:
+        limit = self.settings.ocr_max_image_bytes
+        if len(content) > limit:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail="Prescription image must be 5 MB or smaller.",
+                detail=f"Prescription image must be {format_megabytes(limit)} or smaller.",
             )
         return content
 

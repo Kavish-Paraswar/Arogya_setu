@@ -94,8 +94,88 @@ After upgrading Twilio from trial to paid, set `VOICE_TRIAL_MINIMAL_REQUEST=fals
 | Services sleep after 15 min idle | First request takes about 1 minute; a call request may wait for the API to wake | Paid "Starter" plan, or an uptime pinger on `/health` |
 | **Free PostgreSQL is deleted after 30 days** | All data is lost; the API then fails to start | Upgrade the DB to a paid plan, or recreate it before expiry (Render emails you) |
 | Ephemeral disk | **Doctor verification documents** (stored under `uploads/`) are lost when the API restarts or redeploys | Paid plan with a persistent disk mounted at `/app/uploads`, or ask the doctor to re-upload before approval |
-| 512 MB RAM | Fine for the API (about 340 MB). The AI service loads Whisper and embeddings on demand | Paid plan if the AI service restarts under load |
+| 512 MB RAM | Fine for the API (about 340 MB). The AI service runs without local models (about 150 MB): RAG embeddings and voice transcription go to Gemini (`RAG_EMBEDDING_ENGINE=gemini`, `VOICE_ENGINE=gemini`, slim `requirements-render.txt`) | Loading the local models instead exceeds 512 MB and Render restarts the service |
+| Gemini blocks Render's Singapore region ("User location is not supported") | The AI service runs in Oregon (`arogya-setu-ai-us`) | — |
 | No Tesseract on Render Python | OCR uses Gemini vision (`PRESCRIPTION_OCR_ENGINE=gemini`) | — |
+
+## 6a. RAG settings and how they were chosen
+
+Record Q&A is evaluated with `ai-service/scripts/eval_rag.py` against `ai-service/tests/eval/rag_cases.json`: 18 synthetic cases covering medicines, dates, multi-record and chronic trends, Hindi and Marathi questions, "not available" questions and a prompt injection hidden in a record. With `--distractors`, every history also gets 15 unrelated older visits, so retrieval has to pick from 19–25 documents rather than a few.
+
+Results (2026-12-08, `gemini-embedding-001` at 768 dimensions, `gemini-2.5-flash`):
+
+| Setting | recall@4, Gemini embeddings | recall@4, hashing fallback |
+|---|---|---|
+| Dense only | 1.00 | 0.64 |
+| Dense + linked chunks (2) | **1.00** (chosen) | **0.78** |
+| Hybrid BM25 + linked | 0.93 (misses "visit in November": BM25 ranks on rare words like "patient") | 0.71 |
+
+Answer checks with the chosen settings: 17/18 passed. The one miss was a Gemini timeout, and the labelled excerpt fallback answered instead.
+
+Settings on Render, and why:
+
+- **`RAG_TOP_K=4`**: top-3 dropped to 0.93.
+- **`RAG_HYBRID=false`**: BM25 fusion lowered recall with both embedders.
+- **`RAG_LINKED_CHUNKS=2`**: a visit's diagnosis and its prescription are separate documents.
+- **`RAG_MIN_SCORE=0`**: Gemini cosine scores sit in a narrow band (0.53–0.74), and irrelevant records sometimes score above relevant ones, so no threshold separates them.
+- **`RAG_CHUNK_CHARS=0`**: records are short, so one chunk per record.
+
+Re-run the evaluation after changing the embedding model or these values:
+
+```
+cd ai-service
+RAG_EMBEDDING_ENGINE=gemini python scripts/eval_rag.py --sweep --distractors      # retrieval only, all combinations
+RAG_EMBEDDING_ENGINE=gemini GEMINI_MODEL=gemini-2.5-flash python scripts/eval_rag.py --distractors
+```
+
+The offline subset of the evaluation runs in pytest with the hashing embedder (`tests/test_rag_eval_and_sources.py`).
+
+## 6b. Gemini timeouts and retries
+
+Measured on 2026-12-08 with `gemini-2.5-flash`:
+
+- **Text calls** (triage, record Q&A, notes): p50 6 s, p90 9 s. Calls that succeed finish within about 15 s. The rest hang for 25–40 s or more, and a fresh attempt usually answers quickly. The thinking level made no difference.
+- **Image calls** (prescription OCR): 6–15 s or 41–47 s, and they always succeeded.
+
+| Setting | Render | Why |
+|---|---|---|
+| `GEMINI_TIMEOUT_SECONDS` / `GEMINI_RETRIES` | 15 / 2 | Gives up on a hung text call early and retries it |
+| `GEMINI_MEDIA_TIMEOUT_SECONDS` / `GEMINI_MEDIA_RETRIES` | 60 / 0 | Slow image and audio calls still succeed, so wait instead of retrying |
+
+The worst case is 85 s, under the API's `AI_SERVICE_READ_TIMEOUT` of 100 s. The previous 25 s × 2 policy made 6 of 9 model features fall back in a local run; the new one had none.
+
+Before and after changing these values, check the live service. As admin, open `GET /api/admin/ai/status?probe=true` (it also lists the last outcome for each feature), or run `ai-service/scripts/smoke_ai.py`.
+
+## 6c. AI configuration reference
+
+Every AI value can be set without a code change. The full lists, with comments, are in `ai-service/.env.example` (AI service) and `backend-springboot/src/main/resources/application.properties` (API, `${ENV_VAR:default}`). `tests/test_render_config.py` fails if an AI setting is missing from `.env.example`, or if the timeout chain breaks.
+
+| Where | Setting (env var) | Default | Render | Purpose |
+|---|---|---|---|---|
+| AI | `GEMINI_MODEL` | gemini-2.5-flash | same | Generation model |
+| AI | `GEMINI_TIMEOUT_SECONDS` / `GEMINI_RETRIES` | 8 / 0 | 15 / 2 | Text calls (see 6b) |
+| AI | `GEMINI_MEDIA_TIMEOUT_SECONDS` / `GEMINI_MEDIA_RETRIES` | text values | 60 / 0 | OCR and voice calls |
+| AI | `GEMINI_RETRY_BACKOFF_SECONDS` / `_MAX_SECONDS` | 2 / 10 | same | Wait before retrying a 429 or 5xx |
+| AI | `GEMINI_MAX_CONCURRENCY` | 4 | 4 | Gemini calls in flight per process |
+| AI | `RAG_EMBEDDING_ENGINE` | local | gemini | `gemini` keeps memory under 512 MB |
+| AI | `RAG_GEMINI_EMBEDDING_MODEL` / `_DIMENSIONS` / `_TIMEOUT_SECONDS` | gemini-embedding-001 / 768 / 10 | same | Embeddings |
+| AI | `RAG_TOP_K`, `RAG_HYBRID`, `RAG_LINKED_CHUNKS`, `RAG_MIN_SCORE`, `RAG_CHUNK_CHARS` | 4, false, 0, 0, 0 | 4, false, 2, 0, 0 | Retrieval (see 6a) |
+| AI | `RAG_MAX_DOCUMENTS` / `RAG_MAX_DOCUMENT_CHARS` | 200 / 6000 | same | Request limits |
+| AI | `PRESCRIPTION_OCR_ENGINE`, `VOICE_ENGINE` | tesseract, local | gemini, gemini | No local models on Render |
+| AI | `OCR_MAX_IMAGE_BYTES`, `VOICE_MAX_AUDIO_BYTES` | 5 MB, 15 MB | same | Upload limits |
+| AI | `NO_SHOW_*` | see `.env.example` | same | No-show heuristic weights and thresholds |
+| AI | `LOG_LEVEL` | INFO | INFO | `gemini_call` metric lines at INFO |
+| API | `AI_SERVICE_BASE_URL` / `_CONNECT_TIMEOUT` / `_READ_TIMEOUT` | localhost:8000 / 2s / 12s | AI public URL / 30s / 100s | Must be longer than the AI service's worst case |
+| API | `AI_SERVICE_SHARED_SECRET` | empty | set in dashboard | Same value on both services |
+| API | `AI_RAG_MAX_DOCUMENTS` / `AI_RAG_MAX_DOCUMENT_CHARS` | 200 / 6000 | default | Keep equal to the AI service |
+| API | `AI_VOICE_MAX_AUDIO_BYTES` / `AI_OCR_MAX_IMAGE_BYTES` | 15 MB / 5 MB | default | Keep equal to the AI service |
+| API | `AI_WARMUP_ENABLED` / `AI_WARMUP_MIN_INTERVAL_SECONDS` | true / 60 | default | Wake the AI service when an AI screen opens |
+| API | `INSIGHTS_*` (forecast, trends, no-show, dashboard) | the original values | default | Admin analytics tuning, validated at startup |
+| API | `FEATURE_*_ENABLED` | false | false | Opt-in features |
+| Web | `VITE_AI_TIMEOUT_MS` | 110000 | 110000 | Must be longer than the API's read timeout |
+| Web | `VITE_AI_WARMUP_INTERVAL_MS` | 60000 | default | Repeat warm-up requests from one tab |
+
+Values intentionally left in code: input lengths that are part of the API contract (rough notes 3–4000 characters), the RRF constant and BM25 k1/b (standard values; hybrid retrieval is off), and the hashing fallback's 384 dimensions.
 
 ## 7. Troubleshooting
 

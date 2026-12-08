@@ -6,7 +6,8 @@ import com.arogya.rural.enums.Role;
 import com.arogya.rural.exception.AiServiceUnavailableException;
 import com.arogya.rural.exception.BadRequestException;
 import com.arogya.rural.security.UserPrincipal;
-import lombok.RequiredArgsConstructor;
+import com.arogya.rural.config.AiLimitsProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -15,13 +16,23 @@ import java.util.List;
 import java.util.Set;
 
 @Service
-@RequiredArgsConstructor
 public class PrescriptionOcrAiService {
 
-    private static final long MAX_IMAGE_BYTES = 5L * 1024L * 1024L;
     private static final Set<String> SUPPORTED_TYPES = Set.of("image/png", "image/jpeg", "image/jpg");
 
     private final FastApiPrescriptionOcrClient prescriptionOcrClient;
+    private final long maxImageBytes;
+
+    @Autowired
+    public PrescriptionOcrAiService(FastApiPrescriptionOcrClient prescriptionOcrClient, AiLimitsProperties limits) {
+        this.prescriptionOcrClient = prescriptionOcrClient;
+        this.maxImageBytes = limits.getOcr().getMaxImageBytes();
+    }
+
+    /** Default limits; used by unit tests. */
+    public PrescriptionOcrAiService(FastApiPrescriptionOcrClient prescriptionOcrClient) {
+        this(prescriptionOcrClient, new AiLimitsProperties());
+    }
 
     public PrescriptionOcrResponse extract(UserPrincipal currentUser, MultipartFile file) {
         ensureDoctor(currentUser);
@@ -39,8 +50,8 @@ public class PrescriptionOcrAiService {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Prescription image is required");
         }
-        if (file.getSize() > MAX_IMAGE_BYTES) {
-            throw new BadRequestException("Prescription image must be 5 MB or smaller");
+        if (file.getSize() > maxImageBytes) {
+            throw new BadRequestException("Prescription image must be " + AiLimitsProperties.formatBytes(maxImageBytes) + " or smaller");
         }
         if (!SUPPORTED_TYPES.contains(file.getContentType())) {
             throw new BadRequestException("Unsupported image type. Upload a PNG or JPG prescription image");

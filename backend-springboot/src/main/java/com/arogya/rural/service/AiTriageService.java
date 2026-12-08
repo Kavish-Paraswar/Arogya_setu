@@ -111,6 +111,7 @@ public class AiTriageService {
 
     private AiTriageAssessmentResponse safeFallbackAssessment(String specializationName, String language) {
         AiTriageAssessmentResponse assessment = new AiTriageAssessmentResponse();
+        assessment.setSource("fallback");
         assessment.setUrgency("MEDIUM");
         assessment.setRecommendedSpecialization(specializationName);
         assessment.setReason(localizedFallbackReason(language));
@@ -149,6 +150,7 @@ public class AiTriageService {
 
     private void normalizeAssessment(AiTriageAssessmentResponse assessment, Specialization selectedSpecialization, String language) {
         assessment.setUrgency(normalizeUrgency(assessment.getUrgency()));
+        assessment.setSource("fallback".equals(assessment.getSource()) ? "fallback" : "ai");
         assessment.setRecommendedSpecialization(selectedSpecialization.getName());
         assessment.setReason(defaultIfBlank(
                 assessment.getReason(),

@@ -1,4 +1,5 @@
 import LocalizedText from './LocalizedText';
+import AiFallbackNotice from './AiFallbackNotice';
 import { apiError } from '../utils/apiError';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -11,6 +12,7 @@ import Button from './Button';
 import EmptyState from './EmptyState';
 import ProfileAvatar from './ProfileAvatar';
 import SectionCard from './SectionCard';
+import { useAiWarmup } from '../api/aiWarmup';
 
 const urgencyStyles = {
   LOW: 'border-field-100 bg-field-50 text-field-700',
@@ -37,6 +39,7 @@ const voiceLanguages = [
 ];
 
 export default function AiSymptomAssistant({ compact = false, doctorLimit, title = 'AI Symptom Assistant' }) {
+  useAiWarmup();
   const locale = useLocale();
   const features = useFeatures();
   const t = (text) => (locale?.translate ? locale.translate(text) : text);
@@ -249,6 +252,7 @@ export default function AiSymptomAssistant({ compact = false, doctorLimit, title
         <div className="space-y-4">
           {assessment ? (
             <>
+              <AiFallbackNotice source={assessment.source} />
               <div className={`rounded-lg border p-4 ${urgencyStyles[assessment.urgency] || urgencyStyles.MEDIUM}`}>
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] opacity-80"><LocalizedText text="How urgent it sounds" /></p>
                 <div className="mt-2 flex items-center gap-3">

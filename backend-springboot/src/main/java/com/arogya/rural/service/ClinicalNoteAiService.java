@@ -62,6 +62,7 @@ public class ClinicalNoteAiService {
         sanitized.setMedicines(cleanField(response.getMedicines(), 800));
         sanitized.setDosageInstructions(cleanField(response.getDosageInstructions(), 800));
         sanitized.setNotes(cleanField(response.getNotes(), 1200));
+        sanitized.setSource("fallback".equals(response.getSource()) ? "fallback" : "ai");
         return sanitized;
     }
 
@@ -72,6 +73,7 @@ public class ClinicalNoteAiService {
         response.setMedicines("");
         response.setDosageInstructions("");
         response.setNotes(roughNotes.length() > 1200 ? roughNotes.substring(0, 1200) : roughNotes);
+        response.setSource("fallback");
         return response;
     }
 

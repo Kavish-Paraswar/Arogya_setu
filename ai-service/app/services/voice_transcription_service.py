@@ -1,3 +1,4 @@
+import base64
 import logging
 import os
 import tempfile
@@ -5,15 +6,16 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from app.core.config import Settings, get_settings
+from app.core.config import Settings, format_megabytes, get_settings
 from app.schemas.voice import VoiceTranscriptionResponse
+from app.services.gemini_client import GeminiUnavailable, generate_json, log_unavailable, shared_client
 
 
 logger = logging.getLogger(__name__)
 
-MAX_AUDIO_BYTES = 15 * 1024 * 1024
 SUPPORTED_LANGUAGES = {"en", "hi", "mr"}
 # Short domain vocabulary passed as Whisper's initial_prompt when VOICE_INITIAL_PROMPT_ENABLED is true.
 SYMPTOM_VOCABULARY = {
@@ -34,11 +36,39 @@ SUPPORTED_AUDIO_TYPES = {
     "audio/ogg",
 }
 
+# Gemini wants a plain audio MIME type; browsers and phones send a few aliases.
+GEMINI_AUDIO_MIME = {
+    "video/webm": "audio/webm",
+    "audio/x-wav": "audio/wav",
+    "audio/mp3": "audio/mpeg",
+    "audio/m4a": "audio/mp4",
+}
+GEMINI_TRANSCRIPTION_SYSTEM = (
+    "You transcribe a patient describing their symptoms. Write exactly what is said, in the language and script "
+    "it is spoken in (English, Hindi in Devanagari, or Marathi in Devanagari). Do not translate, summarise, "
+    "correct or add anything. Return an empty text if there is no speech. Set language to the spoken language: "
+    "en, hi, mr, or other."
+)
+GEMINI_TRANSCRIPTION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "text": {"type": "string", "maxLength": 4000},
+        "language": {"type": "string", "enum": ["en", "hi", "mr", "other"]},
+    },
+    "required": ["text", "language"],
+}
+
+
+class _GeminiTranscription(BaseModel):
+    text: str = Field(default="", max_length=4000)
+    language: str = "other"
+
 
 class VoiceTranscriptionService:
     def __init__(self, settings: Settings):
         self.settings = settings
         self._model = None
+        self._client = None
 
     async def transcribe(self, file: UploadFile, language: str | None = None) -> VoiceTranscriptionResponse:
         normalized_language = self._normalize_language(language)
@@ -52,11 +82,16 @@ class VoiceTranscriptionService:
         content = await file.read()
         if not content:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio file is empty.")
-        if len(content) > MAX_AUDIO_BYTES:
+        limit = self.settings.voice_max_audio_bytes
+        if len(content) > limit:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail="Audio file must be 15 MB or smaller.",
+                detail=f"Audio file must be {format_megabytes(limit)} or smaller.",
             )
+
+        if self.settings.voice_engine == "gemini":
+            text, detected = await self._gemini_transcription(content, content_type, normalized_language)
+            return self._response(text, normalized_language or detected)
 
         temp_path = self._write_temp_audio(file.filename, content)
         try:
@@ -80,18 +115,57 @@ class VoiceTranscriptionService:
             except OSError:
                 logger.debug("Could not remove temporary audio file: %s", temp_path)
 
+        return self._response(text, normalized_language or getattr(info, "language", None) or "en")
+
+    @staticmethod
+    def _response(text: str, detected_language: str) -> VoiceTranscriptionResponse:
         cleaned_text = " ".join(text.split())
         if not cleaned_text:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No speech was detected.")
-
-        detected_language = normalized_language or getattr(info, "language", None) or "en"
         if detected_language not in SUPPORTED_LANGUAGES:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Unsupported spoken language. Use English, Hindi, or Marathi.",
             )
 
-        return VoiceTranscriptionResponse(text=cleaned_text, language=detected_language)
+        return VoiceTranscriptionResponse(text=cleaned_text[:4000], language=detected_language)
+
+    async def _gemini_transcription(self, content: bytes, content_type: str, language: str | None) -> tuple[str, str]:
+        """Transcribe with Gemini: no local model in memory. Returns (text, detected language)."""
+        if not self.settings.gemini_api_key:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                                detail="Voice transcription is temporarily unavailable.")
+        hint = {"en": "English", "hi": "Hindi", "mr": "Marathi"}.get(language or "")
+        instruction = f"Transcribe this recording. The patient speaks {hint}." if hint else "Transcribe this recording."
+        parts = [
+            {"type": "text", "text": instruction},
+            {"type": "audio", "data": base64.b64encode(content).decode("ascii"),
+             "mime_type": GEMINI_AUDIO_MIME.get(content_type, content_type)},
+        ]
+        try:
+            result = await generate_json(
+                self.client,
+                model=self.settings.gemini_model,
+                system=GEMINI_TRANSCRIPTION_SYSTEM,
+                input=parts,
+                schema=GEMINI_TRANSCRIPTION_SCHEMA,
+                model_cls=_GeminiTranscription,
+                timeout=self.settings.media_timeout_seconds(),
+                retries=self.settings.media_retries(),
+                label="voice transcription",
+                settings=self.settings,
+            )
+        except GeminiUnavailable as failure:
+            log_unavailable("voice transcription", failure)
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                                detail="Voice transcription is temporarily unavailable.") from failure
+        return result.text, result.language
+
+    @property
+    def client(self):
+        if self._client is None:
+            self._client = shared_client(self.settings.gemini_api_key)
+        return self._client
 
     def _run_transcription(self, temp_path: str, language: str | None):
         options = {"language": language, "beam_size": 1, "vad_filter": True}

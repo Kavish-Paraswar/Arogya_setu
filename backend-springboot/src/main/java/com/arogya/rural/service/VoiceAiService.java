@@ -5,7 +5,8 @@ import com.arogya.rural.enums.Role;
 import com.arogya.rural.exception.AiServiceUnavailableException;
 import com.arogya.rural.exception.BadRequestException;
 import com.arogya.rural.security.UserPrincipal;
-import lombok.RequiredArgsConstructor;
+import com.arogya.rural.config.AiLimitsProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,10 +14,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Set;
 
 @Service
-@RequiredArgsConstructor
 public class VoiceAiService {
 
-    private static final long MAX_AUDIO_BYTES = 15L * 1024L * 1024L;
     private static final Set<String> SUPPORTED_TYPES = Set.of(
             "audio/webm",
             "video/webm",
@@ -30,6 +29,18 @@ public class VoiceAiService {
     );
 
     private final FastApiVoiceClient voiceClient;
+    private final long maxAudioBytes;
+
+    @Autowired
+    public VoiceAiService(FastApiVoiceClient voiceClient, AiLimitsProperties limits) {
+        this.voiceClient = voiceClient;
+        this.maxAudioBytes = limits.getVoice().getMaxAudioBytes();
+    }
+
+    /** Default limits; used by unit tests. */
+    public VoiceAiService(FastApiVoiceClient voiceClient) {
+        this(voiceClient, new AiLimitsProperties());
+    }
 
     public VoiceTranscriptionResponse transcribe(UserPrincipal currentUser, MultipartFile file, String language) {
         ensurePatient(currentUser);
@@ -59,8 +70,8 @@ public class VoiceAiService {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Voice recording is required");
         }
-        if (file.getSize() > MAX_AUDIO_BYTES) {
-            throw new BadRequestException("Voice recording must be 15 MB or smaller");
+        if (file.getSize() > maxAudioBytes) {
+            throw new BadRequestException("Voice recording must be " + AiLimitsProperties.formatBytes(maxAudioBytes) + " or smaller");
         }
         String contentType = normalizeContentType(file.getContentType());
         if (!SUPPORTED_TYPES.contains(contentType)) {

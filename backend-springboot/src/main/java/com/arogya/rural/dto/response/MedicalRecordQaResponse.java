@@ -15,4 +15,6 @@ public class MedicalRecordQaResponse {
     private String answer;
     private List<MedicalRecordQaSourceResponse> sources = new ArrayList<>();
     private Integer retrievedChunks;
+    /** "ai" for a model answer, "fallback" when the AI was unavailable and a safe default was returned. */
+    private String source = "ai";
 }
