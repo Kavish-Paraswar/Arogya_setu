@@ -146,6 +146,37 @@ The worst case is 85 s, under the API's `AI_SERVICE_READ_TIMEOUT` of 100 s. The 
 
 Before and after changing these values, check the live service. As admin, open `GET /api/admin/ai/status?probe=true` (it also lists the last outcome for each feature), or run `ai-service/scripts/smoke_ai.py`.
 
+## 6c. AI configuration reference
+
+Every AI value can be set without a code change. The full lists, with comments, are in `ai-service/.env.example` (AI service) and `backend-springboot/src/main/resources/application.properties` (API, `${ENV_VAR:default}`). `tests/test_render_config.py` fails if an AI setting is missing from `.env.example`, or if the timeout chain breaks.
+
+| Where | Setting (env var) | Default | Render | Purpose |
+|---|---|---|---|---|
+| AI | `GEMINI_MODEL` | gemini-2.5-flash | same | Generation model |
+| AI | `GEMINI_TIMEOUT_SECONDS` / `GEMINI_RETRIES` | 8 / 0 | 15 / 2 | Text calls (see 6b) |
+| AI | `GEMINI_MEDIA_TIMEOUT_SECONDS` / `GEMINI_MEDIA_RETRIES` | text values | 60 / 0 | OCR and voice calls |
+| AI | `GEMINI_RETRY_BACKOFF_SECONDS` / `_MAX_SECONDS` | 2 / 10 | same | Wait before retrying a 429 or 5xx |
+| AI | `GEMINI_MAX_CONCURRENCY` | 4 | 4 | Gemini calls in flight per process |
+| AI | `RAG_EMBEDDING_ENGINE` | local | gemini | `gemini` keeps memory under 512 MB |
+| AI | `RAG_GEMINI_EMBEDDING_MODEL` / `_DIMENSIONS` / `_TIMEOUT_SECONDS` | gemini-embedding-001 / 768 / 10 | same | Embeddings |
+| AI | `RAG_TOP_K`, `RAG_HYBRID`, `RAG_LINKED_CHUNKS`, `RAG_MIN_SCORE`, `RAG_CHUNK_CHARS` | 4, false, 0, 0, 0 | 4, false, 2, 0, 0 | Retrieval (see 6a) |
+| AI | `RAG_MAX_DOCUMENTS` / `RAG_MAX_DOCUMENT_CHARS` | 200 / 6000 | same | Request limits |
+| AI | `PRESCRIPTION_OCR_ENGINE`, `VOICE_ENGINE` | tesseract, local | gemini, gemini | No local models on Render |
+| AI | `OCR_MAX_IMAGE_BYTES`, `VOICE_MAX_AUDIO_BYTES` | 5 MB, 15 MB | same | Upload limits |
+| AI | `NO_SHOW_*` | see `.env.example` | same | No-show heuristic weights and thresholds |
+| AI | `LOG_LEVEL` | INFO | INFO | `gemini_call` metric lines at INFO |
+| API | `AI_SERVICE_BASE_URL` / `_CONNECT_TIMEOUT` / `_READ_TIMEOUT` | localhost:8000 / 2s / 12s | AI public URL / 30s / 100s | Must be longer than the AI service's worst case |
+| API | `AI_SERVICE_SHARED_SECRET` | empty | set in dashboard | Same value on both services |
+| API | `AI_RAG_MAX_DOCUMENTS` / `AI_RAG_MAX_DOCUMENT_CHARS` | 200 / 6000 | default | Keep equal to the AI service |
+| API | `AI_VOICE_MAX_AUDIO_BYTES` / `AI_OCR_MAX_IMAGE_BYTES` | 15 MB / 5 MB | default | Keep equal to the AI service |
+| API | `AI_WARMUP_ENABLED` / `AI_WARMUP_MIN_INTERVAL_SECONDS` | true / 60 | default | Wake the AI service when an AI screen opens |
+| API | `INSIGHTS_*` (forecast, trends, no-show, dashboard) | the original values | default | Admin analytics tuning, validated at startup |
+| API | `FEATURE_*_ENABLED` | false | false | Opt-in features |
+| Web | `VITE_AI_TIMEOUT_MS` | 110000 | 110000 | Must be longer than the API's read timeout |
+| Web | `VITE_AI_WARMUP_INTERVAL_MS` | 60000 | default | Repeat warm-up requests from one tab |
+
+Values intentionally left in code: input lengths that are part of the API contract (rough notes 3–4000 characters), the RRF constant and BM25 k1/b (standard values; hybrid retrieval is off), and the hashing fallback's 384 dimensions.
+
 ## 7. Troubleshooting
 
 | Symptom | Check |
