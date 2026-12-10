@@ -1093,5 +1093,6 @@ See [implementation, migration, verification and backup guide](docs/workflow-enh
 ## Calling and follow-up system
 
 See the [voice-agent implementation and setup guide](docs/voice-agent/README.md), [continuation checkpoint](docs/voice-agent/IMPLEMENTATION_STATUS.md), and [verification report](docs/voice-agent/TEST_REPORT.md). Calls default to disabled. Structured mock workflows, restricted conversational tools, authenticated rescheduling proposals and synthetic demos are included; live provider/language validation remains separate. Apply manual migrations 003 and 004 only after backup and review. Frontend tooling requires Node 22.12+.
-#   A r o g y a _ s e t u  
+#   A r o g y a _ s e t u 
+ 
  
